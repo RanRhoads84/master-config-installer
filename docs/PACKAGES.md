@@ -43,7 +43,8 @@ On Arch, the helper is auto-detected. Force a specific one with `AUR_HELPER=paru
 
 Some package names differ between distros. CSI includes lightweight mapping (currently for a few common tools), for example:
 
-- On `apt`: `fd` → `fd-find`, `bat` → `batcat`
+- On `apt`: `fd` → `fd-find`, `bat` → `batcat`, `go` → `golang-go`
+- On `dnf`: `go` → `golang`
 - On `dnf/pacman/zypper`: `fd-find` → `fd`
 
 If you add packages that have different names across distros, you’ll typically need to extend the mapping logic in `install.sh`.

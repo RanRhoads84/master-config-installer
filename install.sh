@@ -237,8 +237,23 @@ map_name() {
         echo "batcat"
         return
       fi
+      if [ "$name" = "go" ]; then
+        echo "golang-go"
+        return
+      fi
       ;;
-    pacman|dnf|zypper)
+    dnf)
+      # Fedora/RHEL package the Go toolchain as "golang".
+      if [ "$name" = "go" ]; then
+        echo "golang"
+        return
+      fi
+      if [ "$name" = "fd-find" ]; then
+        echo "fd"
+        return
+      fi
+      ;;
+    pacman|zypper)
       if [ "$name" = "fd-find" ]; then
         echo "fd"
         return

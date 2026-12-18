@@ -46,6 +46,11 @@ libreoffice
 nextcloud-client
 thunderbird
 
+# Programming Languages
+go
+nodejs
+npm
+
 # Security Tools
 clamav
 fail2ban

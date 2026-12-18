@@ -40,8 +40,8 @@ Environment variables:
 2. Loads package groups from `packages/pkg-list.txt`.
 3. Presents a colored, unicode table menu with two sections:
 
-   **Package groups** (10 groups: Build Dependencies, Database, Development Tools,
-   Network Tools, Office & Productivity, Security Tools, Shell Tools, System Monitoring,
+   **Package groups** (11 groups: Build Dependencies, Database, Development Tools,
+   Network Tools, Office & Productivity, Programming Languages, Security Tools, Shell Tools, System Monitoring,
    System Tools, Virtualization) — each row shows how many packages in the group are
    already installed vs. not yet installed.
 
