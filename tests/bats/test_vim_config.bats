@@ -22,7 +22,7 @@ setup() {
   : >"$CALLS"
   # Real tools the scripts call; everything else must come from a stub.
   local t
-  for t in date mv mkdir cp grep dirname cat ln rm id chmod ls readlink; do
+  for t in date mv mkdir cp grep dirname cat ln rm id chmod ls readlink env bash; do
     ln -s "$(command -v "$t")" "$STUBS/$t"
   done
   # vim stub: record the call and mimic the loader cloning vim-hexokinase.
@@ -44,7 +44,8 @@ stub() {
   chmod +x "$STUBS/$1"
 }
 
-run_install() { run "$BASH_BIN" "$INSTALL"; }
+# --no-deps: these tests cover config placement; dependency handling has its own.
+run_install() { run "$BASH_BIN" "$INSTALL" --no-deps; }
 
 # ---------------------------------------------------------------------------
 # install.sh: config placement
@@ -159,6 +160,27 @@ run_install() { run "$BASH_BIN" "$INSTALL"; }
   run_install
   [ "$status" -eq 0 ]
   [[ "$output" != *"coc.nvim not built"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# install.sh: standalone dependency handling
+# ---------------------------------------------------------------------------
+
+@test "install: runs depends.sh first by default (no-op when all tools exist)" {
+  local c
+  for c in git rg fzf fd node npm go make; do stub "$c"; done
+  run "$BASH_BIN" "$INSTALL"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"already present"* ]]
+  [ -f "$HOME/.config/vim/vimrc" ]
+}
+
+@test "install: aborts before touching the config when dependencies cannot be installed" {
+  stub git
+  run "$BASH_BIN" "$INSTALL"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"dependency install failed"* ]]
+  [ ! -e "$HOME/.config/vim" ]
 }
 
 # ---------------------------------------------------------------------------

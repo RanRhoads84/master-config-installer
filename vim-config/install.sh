@@ -2,6 +2,7 @@
 # Installs the Vim config into ~/.config/vim (XDG layout) and bootstraps plugins.
 # Source of truth is the copy in ./vim; plugin updates are left to the config's
 # own weekly loader in plugins.vim.
+# Usage: install.sh [--no-deps]
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,6 +16,14 @@ src="$script_dir/vim"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/vim"
 
 [[ -f "$src/vimrc" ]] || { printf '%s\n' "missing $src/vimrc" >&2; exit 1; }
+
+# --- dependencies ---
+# Standalone use: install whatever is missing first. depends.sh is a no-op (no
+# sudo, no package manager) when everything is already on PATH. --no-deps skips
+# it for callers that manage packages themselves.
+if [[ "${1:-}" != "--no-deps" ]]; then
+  "$script_dir/depends.sh" || { printf '%s\n' "dependency install failed; re-run with --no-deps to skip" >&2; exit 1; }
+fi
 
 # --- config files ---
 if [[ -d "$dest/.git" ]]; then

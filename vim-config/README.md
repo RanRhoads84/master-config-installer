@@ -35,9 +35,13 @@ Or run the module directly:
 
 ```bash
 cd vim-config
-./depends.sh                    # packages only
-./install.sh                    # config + plugin bootstrap
+./install.sh                    # installs missing dependencies, then config + plugins
+./install.sh --no-deps          # skip the dependency step
+./depends.sh                    # dependencies only
 ```
+
+`install.sh` runs `depends.sh` first, so it works on its own. When every tool is
+already on `PATH`, `depends.sh` does nothing and never asks for sudo.
 
 ## What it does
 

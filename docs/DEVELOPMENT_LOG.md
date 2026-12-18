@@ -157,4 +157,5 @@ No medium-priority items currently queued.
 - **Dropped**: nvim support. Plugin updates stay with the weekly loader in `plugins.vim`.
 - **Package List**: Added a `Programming Languages` group (go, nodejs, npm) with `go` mapped to `golang-go` on apt and `golang` on dnf.
 - **--groups Fix**: `--yes` took precedence over `--groups`, so `--yes --groups X` installed every group. `--groups` now wins; `--yes` alone still means all groups. Covered by `tests/bats/test_groups.bats`.
+- **Standalone Deps**: `vim-config/install.sh` now runs `depends.sh` itself (skip with `--no-deps`), so the module works outside the main installer. `functions/vim-config.sh` calls only `install.sh`.
 - **Tests**: Added `tests/bats/test_vim_config.bats` (17 tests, fake `$HOME` and stubbed PATH, no network or sudo). Dry-run matrix re-run clean on apt, dnf, pacman and zypper; it does not exercise the Vim step, which the bats tests cover instead.
