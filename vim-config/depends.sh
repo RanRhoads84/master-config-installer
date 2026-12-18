@@ -1,13 +1,11 @@
-# Deopendency installation script for Vim configuration.
-
 #!/usr/bin/env bash
+# Dependency installation for the Vim configuration.
+# Plugins need: git (clone), node+npm (coc.nvim, coc-cspell-lite, copilot.vim),
+# go+make (vim-hexokinase), plus ripgrep/fzf/fd for fzf.vim.
+set -euo pipefail
 
-# ---------------- colors ----------------
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$script_dir/../libs/text_mods.bash"
-# AUR helper detection is shared with the rest of the installer.
-[ -f "$script_dir/../libs/aur_helper.bash" ] && . "$script_dir/../libs/aur_helper.bash"
-# ----------------------------------------
 
 log()  { printf "${BLUE}[*]${NC} %s\n" "$*"; }
 ok()   { printf "${GREEN}[+]${NC} %s\n" "$*"; }
@@ -28,118 +26,81 @@ as_root() {
 }
 
 detect_pm() {
-  if need_cmd apt-get; then echo apt
-  elif need_cmd dnf; then echo dnf
-  elif need_cmd yum; then echo yum
-  elif need_cmd pacman; then echo pacman
-  elif need_cmd zypper; then echo zypper
-  elif need_cmd apk; then echo apk
-  elif need_cmd brew; then echo brew
-  else echo unknown
-  fi
+  local pm
+  for pm in apt-get:apt dnf:dnf yum:yum pacman:pacman zypper:zypper apk:apk brew:brew; do
+    need_cmd "${pm%%:*}" && { echo "${pm##*:}"; return; }
+  done
+  echo unknown
 }
 
+# One transaction per PM. No -Syu on pacman (partial upgrades are the risk
+# there, a full system upgrade is not this script's job); --needed skips
+# anything already installed.
 install_packages() {
-  local pm="$1"
-
-  log "Installing base packages: git vim ripgrep fzf fd"
-
-  case "$pm" in
+  case "$1" in
     apt)
       as_root apt-get update -y
-      as_root apt-get install -y \
-        git \
-        vim \
-        ripgrep \
-        fzf \
-        fd-find
-      ok "Installed packages via apt"
-
-      # Fix Debian stupidity: fdfind → fd
-      if ! need_cmd fd && need_cmd fdfind; then
-        if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
-          ln -sf "$(command -v fdfind)" /usr/local/bin/fd
-          ok "Created /usr/local/bin/fd -> fdfind"
-        else
-          mkdir -p "$HOME/.local/bin"
-          ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
-          export PATH="$HOME/.local/bin:$PATH"
-          ok "Created ~/.local/bin/fd -> fdfind"
-        fi
-      fi
+      as_root apt-get install -y git vim ripgrep fzf fd-find nodejs npm golang-go make gcc curl
       ;;
-    dnf|yum)
-      as_root "$pm" install -y git vim ripgrep fzf fd
-      ok "Installed packages via $pm"
+    dnf | yum)
+      as_root "$1" install -y git vim-enhanced ripgrep fzf fd-find nodejs npm golang make gcc curl
       ;;
     pacman)
-      local AUR_HELPER=""
-      local PM_INSTALL_CMD="sudo pacman -Syu --noconfirm"
-      if declare -F apply_aur_helper >/dev/null 2>&1; then
-        apply_aur_helper pacman || true
-      fi
-      if [ -n "$AUR_HELPER" ]; then
-        ok "Using AUR helper: $AUR_HELPER"
-        # AUR helpers refuse to run as root — invoke directly, never via as_root.
-        $PM_INSTALL_CMD git vim ripgrep fzf fd
-        ok "Installed packages via $AUR_HELPER (pacman + AUR)"
-      else
-        as_root pacman -Syu --noconfirm git vim ripgrep fzf fd
-        ok "Installed packages via pacman"
-      fi
+      as_root pacman -S --needed --noconfirm git vim ripgrep fzf fd nodejs npm go make gcc curl
       ;;
     zypper)
-      as_root zypper refresh
-      as_root zypper install -y git vim ripgrep fzf fd
-      ok "Installed packages via zypper"
+      as_root zypper --non-interactive install git vim ripgrep fzf fd nodejs npm go make gcc curl
       ;;
     apk)
-      as_root apk update
-      as_root apk add git vim ripgrep fzf fd
-      ok "Installed packages via apk"
+      as_root apk add git vim ripgrep fzf fd nodejs npm go make gcc curl
       ;;
     brew)
-      brew update
-      brew install git vim ripgrep fzf fd
-      ok "Installed packages via brew"
+      brew install git vim ripgrep fzf fd node go make curl
       ;;
     *)
-      err "Unsupported package manager."
+      err "Unsupported package manager: $1"
       exit 1
       ;;
   esac
 }
 
-configure_fzf() {
-  local line="export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow'"
-
-  log "Configuring FZF_DEFAULT_COMMAND"
-
-  if grep -qxF "$line" "$HOME/.bashrc" 2>/dev/null; then
-    warn "FZF_DEFAULT_COMMAND already present"
-  else
-    echo "$line" >> "$HOME/.bashrc"
-    ok "Added FZF_DEFAULT_COMMAND to ~/.bashrc"
-  fi
+# Debian/Ubuntu ship fd as "fdfind"; fzf.vim and FZF_DEFAULT_COMMAND expect "fd".
+link_fd() {
+  need_cmd fd && return 0
+  need_cmd fdfind || return 0
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+  export PATH="$HOME/.local/bin:$PATH"
+  ok "Linked ~/.local/bin/fd -> fdfind (make sure ~/.local/bin is on PATH)"
 }
 
 main() {
-  log "Starting dependency install"
+  # Skip the whole install (and the sudo prompt) if nothing is missing.
+  # Anything already on PATH (e.g. nvm's node) counts as present.
+  local missing=() c
+  for c in git vim rg fzf node npm go make; do need_cmd "$c" || missing+=("$c"); done
+  need_cmd fd || need_cmd fdfind || missing+=(fd)
+  if ((${#missing[@]} == 0)); then
+    ok "All Vim dependencies already present"
+    link_fd
+    return 0
+  fi
 
+  local pm
   pm="$(detect_pm)"
-  [[ "$pm" == "unknown" ]] && { err "Could not detect package manager"; exit 1; }
-  ok "Detected package manager: $pm"
-
+  [[ "$pm" == unknown ]] && { err "Could not detect package manager"; exit 1; }
+  log "Missing: ${missing[*]} (installing via $pm)"
   install_packages "$pm"
+  link_fd
 
-  for cmd in git vim rg fzf fd; do
-    need_cmd "$cmd" || { err "$cmd not found after install"; exit 1; }
-    ok "$cmd available: $(command -v "$cmd")"
+  # Hard requirements fail the run; go/make only cost hexokinase, so warn.
+  for c in git vim rg fzf fd node npm; do
+    need_cmd "$c" || { err "$c not found after install"; exit 1; }
   done
-
-  configure_fzf
-
-  ok "All dependencies installed successfully"
+  for c in go make; do
+    need_cmd "$c" || warn "$c missing: vim-hexokinase will not be built"
+  done
+  ok "Vim dependencies installed"
 }
 
 main "$@"

@@ -1,48 +1,64 @@
 #!/usr/bin/env bash
-# Installs Custom Vim configuration files to the user's home directory.
+# Installs the Vim config into ~/.config/vim (XDG layout) and bootstraps plugins.
+# Source of truth is the copy in ./vim; plugin updates are left to the config's
+# own weekly loader in plugins.vim.
+set -euo pipefail
 
-VERBOSE=1
-
-# --- colors ---
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$script_dir/../libs/text_mods.bash"
+. "$script_dir/../libs/text_mods.bash"
 
-log() {
-    [[ "$VERBOSE" -eq 1 ]] && printf "${BLUE}[*]${NC} %s\n" "$*"
-}
+log()  { printf "${BLUE}[*]${NC} %s\n" "$*"; }
+ok()   { printf "${GREEN}[+]${NC} %s\n" "$*"; }
+warn() { printf "${YELLOW}[!]${NC} %s\n" "$*"; }
 
-ok() {
-    printf "${GREEN}[+]${NC} %s\n" "$*"
-}
+src="$script_dir/vim"
+dest="${XDG_CONFIG_HOME:-$HOME/.config}/vim"
 
-warn() {
-    printf "${YELLOW}[!]${NC} %s\n" "$*"
-}
+[[ -f "$src/vimrc" ]] || { printf '%s\n' "missing $src/vimrc" >&2; exit 1; }
 
-err() {
-    printf "${RED}[x]${NC} %s\n" "$*" >&2
-}
-
-log "Starting Vim environment setup"
-
-# --- Remove git metadata ---
-if [[ -d .git ]]; then
-    log "Removing .git directory"
-    rm -rf .git
-    ok ".git directory removed"
+# --- config files ---
+if [[ -d "$dest/.git" ]]; then
+  # A git checkout is the user's own working copy; never overwrite it.
+  warn "$dest is a git repo, leaving config files untouched"
 else
-    warn ".git directory not found, skipping"
+  if [[ -e "$dest" ]]; then
+    bak="$dest.bak.$(date +%Y%m%d%H%M%S)"
+    mv "$dest" "$bak"
+    warn "Existing config moved to $bak"
+  fi
+  mkdir -p "$dest"
+  cp -a "$src/." "$dest/"
+  ok "Config installed to $dest"
 fi
 
-# --- Copy Vim config ---
-vim_dir="$script_dir/vim"
-
-if [[ -d "$vim_dir" ]]; then
-    log "Copying .vim directory to home"
-    cp -rv "$vim_dir" ~/.config/
-    ok "vim directory copied"
-else
-    warn "vim directory not found, skipping"
+# --- ~/.vimrc shim ---
+# The config's vimrc sources absolute ~/.config/vim paths. Vim < 9.1 does not
+# look in ~/.config/vim, so a one-line shim makes every version find it.
+if [[ ! -e "$HOME/.vimrc" ]]; then
+  printf 'source %s/vimrc\n' "$dest" >"$HOME/.vimrc"
+  ok "Wrote ~/.vimrc shim"
+elif ! grep -qF "$dest/vimrc" "$HOME/.vimrc"; then
+  warn "$HOME/.vimrc exists and takes precedence over $dest/vimrc; add: source $dest/vimrc"
 fi
 
-ok "Setup complete"
+# --- plugin bootstrap ---
+# Sourcing the vimrc clones missing plugins (and runs npm builds for those with
+# a package.json). -es keeps it non-interactive; -N is needed because -u <file>
+# leaves Vim in compatible mode, which breaks the config's \ line continuations.
+# Failures here must not abort.
+log "Bootstrapping plugins (needs network)"
+vim -es -N -u "$dest/vimrc" -c 'qa!' </dev/null || warn "Plugin bootstrap exited non-zero; re-run :UpdatePlugins inside vim"
+
+# vim-hexokinase is a Go binary, built via make; the loader only handles npm.
+hexo="$dest/plugged/vim-hexokinase"
+if [[ -f "$hexo/Makefile" && ! -x "$hexo/hexokinase/hexokinase" ]]; then
+  if command -v go >/dev/null && command -v make >/dev/null; then
+    if make -C "$hexo" hexokinase; then ok "Built vim-hexokinase"; else warn "vim-hexokinase build failed"; fi
+  else
+    warn "go/make missing, skipping vim-hexokinase build"
+  fi
+fi
+
+[[ -f "$dest/plugged/coc.nvim/build/index.js" ]] || warn "coc.nvim not built (needs node >= 16 and network); open vim once online"
+
+ok "Vim setup complete"
