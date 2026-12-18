@@ -1,47 +1,5 @@
 {
-  "cspellLite.dictionaryDefinitions": [
-    {
-      "name": "rust",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-rust/dict/rust.txt.gz"
-    },
-    {
-      "name": "crates",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-rust/dict/crates.txt.gz"
-    },
-    {
-      "name": "python",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-python/dict/python.txt"
-    },
-    {
-      "name": "html",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-html/dict/html.txt.gz"
-    },
-    {
-      "name": "css",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-css/dict/css.txt"
-    },
-    {
-      "name": "typescript",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-typescript/dict/typescript.txt"
-    },
-    {
-      "name": "cpp",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-cpp/dict/cpp.txt.gz"
-    },
-    {
-      "name": "lua",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-lua/dict/lua.txt"
-    },
-    {
-      "name": "vim",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-vim/dict/vim.txt"
-    },
-    {
-      "name": "docker",
-      "path": "/home/allen/.nvm/versions/node/v24.17.0/lib/node_modules/@cspell/dict-docker/dict/docker-words.txt.gz"
-    }
-  ],
-  "cspellLite.dictionaries": ["rust", "crates", "python", "html", "css", "typescript", "cpp", "lua", "vim", "docker"],
+  "cspellLite.dictionaries": ["rust", "crates", "python", "html", "css", "typescript", "cpp", "lua", "docker"],
   "cspellLite.words": [
     "ASUS",
     "Blockquotes",
