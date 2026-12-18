@@ -147,3 +147,12 @@ No medium-priority items currently queued.
 - **Vim Config Layout**: Moved vimrc under `.vim/vimrc` and updated the installer to create a `~/.vimrc` shim when needed.
 - **Fastfetch Removal**: Removed fastfetch from optional installer flows while keeping it in the package list.
 - **Full Install Attempt**: Ran `./install.sh --yes` in sandbox and captured sudo/permission/network blockers for follow-up on a real host.
+
+## Vim Config Rewrite (December 18, 2025 -> branch `vim-dev`)
+- **XDG Layout**: `vim-config/install.sh` copies the repo copy `vim-config/vim/` to `~/.config/vim` (no clone, no network for the config). An existing git checkout is left alone; a plain directory is moved to `.bak.<timestamp>`.
+- **Dependencies**: `vim-config/depends.sh` now installs node/npm, go and make for coc.nvim, coc-cspell-lite, copilot.vim and vim-hexokinase, in one transaction per package manager (no `pacman -Syu`).
+- **Plugin Bootstrap**: Headless `vim -es -N -u <vimrc>` clones plugins and runs npm builds. `-N` is required because `-u <file>` leaves Vim compatible and breaks `\` line continuations.
+- **Portable coc-settings**: Dropped hardcoded nvm cspell dictionary paths; coc-cspell-lite bundles those dictionaries.
+- **Docs**: Added `vim-config/README.md` and removed the stale `readme.org`.
+- **Dropped**: nvim support. Plugin updates stay with the weekly loader in `plugins.vim`.
+- **Open**: `packages/pkg-list.txt` (nodejs, npm, go), a bats dry-run test, and the dry-run matrix run.

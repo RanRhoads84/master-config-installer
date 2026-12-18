@@ -18,6 +18,7 @@ These are standalone directories with their own installers and/or docs:
 - `vim-config/` — vim setup used by the optional installer step
   - Dependencies: `vim-config/depends.sh`
   - Installer: `vim-config/install.sh`
+  - Docs: `vim-config/README.md`
 
 - `theming/` — fonts + wallpapers
   - Installer: `theming/install_fonts-wallpapers.sh`
