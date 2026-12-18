@@ -1,0 +1,9 @@
+CLAUDE.md
+backup-configs
+.claude
+.git
+.netrwhist
+tmp/
+undo/
+plugged/
+git-*

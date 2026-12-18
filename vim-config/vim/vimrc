@@ -1,8 +1,22 @@
 source ~/.config/vim/plugins.vim
-source ~/.config/vim/options.vim
-source ~/.config/vim/colors.vim
-source ~/.config/vim/lightline.vim
+source ~/.config/vim/ui.vim
+source ~/.config/vim/settings.vim
 source ~/.config/vim/keybinds.vim
-source ~/.config/vim/fzf.vim
-source ~/.config/vim/autopairs.vim
-" source ~/.config/vim/lsp.vim
+
+" Conquer of Complete (Auto Complete)
+source ~/.config/vim/coc.vim
+
+
+"source ~/.config/vim/options.vim
+"source ~/.config/vim/colors.vim
+"source ~/.config/vim/airline.vim
+"source ~/.config/vim/nerdtree.vim
+"source ~/.config/vim/keybinds.vim
+"source ~/.config/vim/fzf.vim
+"source ~/.config/vim/autopairs.vim
+
+
+"source ~/.config/vim/bash-lang.vim
+"source ~/.config/vim/lsp.vim
+"source ~/.config/vim/lightline.vim
+
