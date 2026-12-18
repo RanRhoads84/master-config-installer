@@ -598,7 +598,8 @@ else
   echo "Package manager: $PM"
 fi
 
-if [ "$ASSUME_YES" -eq 1 ]; then
+# --groups wins over --yes: --yes alone means "all groups", not "ignore --groups".
+if [ "$ASSUME_YES" -eq 1 ] && [ -z "$SELECT_GROUPS" ]; then
   for i in "${!GROUP_ORDER[@]}"; do
     mapfile -t group_pkgs < <(get_group_packages "$i")
     install_package_batch "${group_pkgs[@]}"
