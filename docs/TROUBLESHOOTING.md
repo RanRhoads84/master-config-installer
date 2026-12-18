@@ -44,15 +44,13 @@ IGNORE_PKG_DB=1 ./install.sh --dry-run --yes
 
 ## Vim-config step fails
 
-The optional Vim step runs:
-
-- `vim-config/depends.sh`
-- `vim-config/install.sh`
+The optional Vim step runs `vim-config/install.sh`, which runs `vim-config/depends.sh` first.
 
 If it fails:
 
 - review the installer log to see which dependency or command failed
-- try running those scripts directly to isolate the error
+- run `vim-config/depends.sh` alone to isolate a package problem, or `vim-config/install.sh --no-deps` to isolate a config or plugin problem
+- see `vim-config/README.md` for per-symptom fixes (coc.nvim build, hexokinase, `~/.vimrc`)
 
 ## Getting more detail
 
