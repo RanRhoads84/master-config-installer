@@ -155,4 +155,5 @@ No medium-priority items currently queued.
 - **Portable coc-settings**: Dropped hardcoded nvm cspell dictionary paths; coc-cspell-lite bundles those dictionaries.
 - **Docs**: Added `vim-config/README.md` and removed the stale `readme.org`.
 - **Dropped**: nvim support. Plugin updates stay with the weekly loader in `plugins.vim`.
-- **Open**: `packages/pkg-list.txt` (nodejs, npm, go), a bats dry-run test, and the dry-run matrix run.
+- **Package List**: Added a `Programming Languages` group (go, nodejs, npm) with `go` mapped to `golang-go` on apt and `golang` on dnf.
+- **Tests**: Added `tests/bats/test_vim_config.bats` (17 tests, fake `$HOME` and stubbed PATH, no network or sudo). Dry-run matrix re-run clean on apt, dnf, pacman and zypper; it does not exercise the Vim step, which the bats tests cover instead.
