@@ -31,7 +31,7 @@ function! s:update_async()
                 \ . ' [ -d "$d/.git" ] || continue;'
                 \ . ' old=$(git -C "$d" rev-parse HEAD);'
                 \ . ' git -C "$d" pull --ff-only --quiet || continue;'
-                \ . ' [ "$old" = "$(git -c "$d" rev-parse HEAD)" ] && continue;'
+                \ . ' [ "$old" = "$(git -C "$d" rev-parse HEAD)" ] && continue;'
                 \ . ' echo "$d";'
                 \ . '[ -f "$d/package.json" ] && (cd "$d" && npm ci --silent && npm run build --silent);'
                 \ . ' done'

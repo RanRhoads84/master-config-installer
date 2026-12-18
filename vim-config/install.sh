@@ -47,7 +47,7 @@ fi
 # leaves Vim in compatible mode, which breaks the config's \ line continuations.
 # Failures here must not abort.
 log "Bootstrapping plugins (needs network)"
-vim -es -N -u "$dest/vimrc" -c 'qa!' </dev/null || warn "Plugin bootstrap exited non-zero; re-run :UpdatePlugins inside vim"
+vim -es -N -u "$dest/vimrc" -c 'qa!' </dev/null || warn "Plugin bootstrap exited non-zero; re-run :PlugUpdate inside vim"
 
 # vim-hexokinase is a Go binary, built via make; the loader only handles npm.
 hexo="$dest/plugged/vim-hexokinase"

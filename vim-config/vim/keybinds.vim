@@ -76,7 +76,7 @@ nnoremap <leader>fg :Rg<Space>
 nnoremap <leader>fc :execute 'Rg ' . expand('%:t:r')<CR>
 
 " Find files in your Vim config
-nnoremap <leader>fi :Files ~/.vim<CR>
+nnoremap <leader>fi :Files ~/.config/vim<CR>
 
 " Coc Plugin
 " Show all code actions at cursor (pick from menu)
