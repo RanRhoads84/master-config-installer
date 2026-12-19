@@ -55,6 +55,10 @@ print_install_summary() {
     local C_LOG="${DIM}${CYAN}"
     local R="${NC}"
 
+    # Visible text only: drop every terminal escape, not just ESC[...m. tput's reset
+    # is ESC ( B ESC [ m, and leaving the ESC ( B in made rows come out short.
+    _strip_ansi() { printf '%b' "$1" | sed -E 's/\x1b(\[[0-9;?]*[A-Za-z]|\([A-Z0-9]|\)[A-Z0-9])//g'; }
+
     _box_top()    { printf "${C_BORDER}╔%s╗${R}\n" "$(printf '═%.0s' $(seq 1 $INNER))"; }
     _box_mid()    { printf "${C_BORDER}╠%s╣${R}\n" "$(printf '═%.0s' $(seq 1 $INNER))"; }
     _box_bot()    { printf "${C_BORDER}╚%s╝${R}\n" "$(printf '═%.0s' $(seq 1 $INNER))"; }
@@ -62,7 +66,7 @@ print_install_summary() {
         local content="$1"
         # Strip ANSI for length calculation
         local plain
-        plain=$(printf '%b' "$content" | sed 's/\x1b\[[0-9;]*m//g')
+        plain=$(_strip_ansi "$content")
         local pad=$(( INNER - ${#plain} - 2 ))
         [[ $pad -lt 0 ]] && pad=0
         printf "${C_BORDER}║${R} %b%*s ${C_BORDER}║${R}\n" "$content" "$pad" ""
@@ -110,7 +114,7 @@ print_install_summary() {
         local left="${C_LABEL}${label}${R}"
         local left_plain="$label"
         local right_plain
-        right_plain=$(printf '%b' "$right_col" | sed 's/\x1b\[[0-9;]*m//g')
+        right_plain=$(_strip_ansi "$right_col")
 
         local gap=$(( INNER - ${#left_plain} - ${#right_plain} - 2 ))
         [[ $gap -lt 1 ]] && gap=1
@@ -126,7 +130,7 @@ print_install_summary() {
         (( _PKG_ALREADY_INSTALLED > 0 )) && pkg_right+="${C_ALREADY}  (${_PKG_ALREADY_INSTALLED} already installed)${R}"
         (( _PKG_FAILED > 0 )) && pkg_right+="  ${C_FAIL}${_PKG_FAILED} failed${R}"
         local pkg_right_plain
-        pkg_right_plain=$(printf '%b' "$pkg_right" | sed 's/\x1b\[[0-9;]*m//g')
+        pkg_right_plain=$(_strip_ansi "$pkg_right")
         local pkg_label="Packages"
         local pkg_gap=$(( INNER - ${#pkg_label} - ${#pkg_right_plain} - 2 ))
         [[ $pkg_gap -lt 1 ]] && pkg_gap=1
