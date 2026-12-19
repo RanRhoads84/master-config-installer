@@ -97,6 +97,13 @@ install_modularshell() {
     # Install main bashrc
     cp bashrc.example "$HOME/.bashrc"
     print_msg "   ✓ Installed .bashrc" "$GREEN"
+
+    # ~/.bashrc.local holds machine-specific settings and API keys: seed it from
+    # the template once, never overwrite it.
+    if [ ! -e "$HOME/.bashrc.local" ] && [ -f bashrc.local.example ]; then
+        cp bashrc.local.example "$HOME/.bashrc.local"
+        print_msg "   ✓ Created ~/.bashrc.local from template" "$GREEN"
+    fi
 }
 
 # Deploy bat.bash to the installed config directory
@@ -121,7 +128,7 @@ install_bat_support() {
     local reply
     if [[ -t 0 ]]; then
         read -p "$(echo -e ${YELLOW}Would you like to install bat for syntax-highlighted file viewing? \(y/N\): ${NC})" -n 1 -r reply
-    elif [[ -e /dev/tty ]]; then
+    elif (: </dev/tty) 2>/dev/null; then
         read -p "$(echo -e ${YELLOW}Would you like to install bat for syntax-highlighted file viewing? \(y/N\): ${NC})" -n 1 -r reply </dev/tty
     else
         print_msg "   ℹ Skipping bat install (no terminal available)" "$YELLOW"
@@ -185,7 +192,7 @@ install_dependencies() {
     if [[ -t 0 ]]; then
         # Normal interactive mode
         read -p "$(echo -e ${YELLOW}Would you like to install recommended tools? [fzf, ripgrep] \(y/N\): ${NC})" -n 1 -r
-    elif [[ -e /dev/tty ]]; then
+    elif (: </dev/tty) 2>/dev/null; then
         # Piped mode but terminal available
         read -p "$(echo -e ${YELLOW}Would you like to install recommended tools? [fzf, ripgrep] \(y/N\): ${NC})" -n 1 -r </dev/tty
     else
@@ -198,24 +205,13 @@ install_dependencies() {
     if [[ $REPLY =~ ^[Yy]$ ]]; then
         print_msg "📦 Installing recommended tools..." "$BLUE"
         
-        # Detect package manager
-        if command_exists apt; then
-            PKG_MGR="apt"
-            INSTALL_CMD="sudo apt install -y"
-        elif command_exists dnf; then
-            PKG_MGR="dnf"
-            INSTALL_CMD="sudo dnf install -y"
-        elif command_exists pacman; then
-            PKG_MGR="pacman"
-            INSTALL_CMD="sudo pacman -S --noconfirm"
-        elif command_exists brew; then
-            PKG_MGR="zypper"
-            INSTALL_CMD="zypper install"
-        else
+        # Same detection as install_bat_support (apt, dnf, pacman, zypper)
+        local INSTALL_CMD
+        if ! _get_install_cmd; then
             print_msg "   ⚠ Could not detect package manager" "$YELLOW"
             return
         fi
-        
+
         # Install fzf
         if ! command_exists fzf; then
             print_msg "   Installing fzf..." "$BLUE"

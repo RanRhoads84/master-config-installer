@@ -71,8 +71,14 @@ _ms_install_files() {
         log "libs/ not found; skipping library copy"
     fi
 
-    run_cmd "cp \"$src_bashrc\" \"$HOME/.bashrc\" \"$HOME/.bashrc.local\""
+    run_cmd "cp \"$src_bashrc\" \"$HOME/.bashrc\""
     log "Installed .bashrc"
+    # ~/.bashrc.local holds machine-specific settings and API keys: seed it from
+    # the template once, never overwrite it.
+    if [ ! -e "$HOME/.bashrc.local" ]; then
+        run_cmd "cp \"$_REPO_ROOT/modularshell/bashrc.local.example\" \"$HOME/.bashrc.local\""
+        log "Created ~/.bashrc.local from template"
+    fi
 }
 
 _ms_install_man_page() {

@@ -9,7 +9,7 @@
 # ============================================================================
 
 # Disable ctrl-s and ctrl-q (terminal pause)
-stty -ixon
+[[ -t 0 ]] && stty -ixon
 
 # Better history management
 shopt -s histappend   # Append to history, don't overwrite
