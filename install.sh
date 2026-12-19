@@ -815,8 +815,10 @@ else
     for mi in "${!MODULE_NAMES[@]}"; do
       actions+=("module:$mi")
       num=${#actions[@]}
-      printf "  ${DIM}${CYAN}│${NC} %2d ${DIM}${CYAN}│${NC} %-28s ${DIM}${CYAN}│${NC} ${DIM}%9s${NC} ${DIM}${CYAN}│${NC} ${DIM}%13s${NC} ${DIM}${CYAN}│${NC}\n" \
-        "$num" "${MODULE_NAMES[$mi]}" "─" "─"
+      printf "  ${DIM}${CYAN}│${NC} %2d ${DIM}${CYAN}│${NC} %-28s ${DIM}${CYAN}│${NC} ${DIM}%8s─${NC} ${DIM}${CYAN}│${NC} ${DIM}%12s─${NC} ${DIM}${CYAN}│${NC}\n" \
+        "$num" "${MODULE_NAMES[$mi]}" "" ""
+    # The "─" placeholders sit in the format string, not in a %9s/%13s argument:
+    # printf pads by bytes, and a 3-byte "─" left those cells two columns short.
     done
 
     all_idx=$(( ${#actions[@]} + 1 ))

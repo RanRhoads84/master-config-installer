@@ -53,3 +53,21 @@ print(" ".join(map(str, sorted(w))))'
   w="$(printf '%s\n' "$output" | widths)"
   [[ "$w" =~ ^[0-9]+$ ]]
 }
+
+# The main menu table: every border and row must have one visible width. The
+# placeholder cells in the Setup rows used to be a multibyte "─" inside a printf
+# field width, which pads by bytes and pulled those rows' dividers left.
+@test "main menu table: every line has the same visible width" {
+  command -v python3 >/dev/null || skip "python3 not installed"
+  printf '# T\nzz-1\n' >"$BATS_TEST_TMPDIR/pk.txt"
+  cd "$REPO_DIR"
+  run bash -c "echo 0 | PKG_LIST='$BATS_TEST_TMPDIR/pk.txt' IGNORE_PKG_DB=1 NO_COLOR=1 TERM=dumb LC_ALL=C.UTF-8 ./install.sh --dry-run --pm apt --log '$BATS_TEST_TMPDIR/l.log'"
+  [ "$status" -eq 0 ]
+  w="$(printf '%s\n' "$output" | python3 -c '
+import re, sys
+esc = re.compile(r"\x1b(\[[0-9;?]*[A-Za-z]|\([A-Z0-9])")
+lines = [esc.sub("", l.rstrip("\n")) for l in sys.stdin]
+print(" ".join(map(str, sorted({len(l) for l in lines if l.startswith(("  │", "  ├", "  ┌", "  └"))}))))')"
+  echo "widths seen: $w"
+  [[ "$w" =~ ^[0-9]+$ ]]
+}
