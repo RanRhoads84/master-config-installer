@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/flatpak.sh — install Flatpak and add Flathub remote
+# functions/flatpak.sh — install Flatpak and add Flathub remote
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

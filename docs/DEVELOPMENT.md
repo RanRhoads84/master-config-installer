@@ -4,7 +4,7 @@
 
 1. Run the installer in dry-run mode first.
 2. Use the test harness scripts under `tests/scripts/`.
-3. Inspect logs in `tests/test_dry_results/` and `./modularconfig-install.log`.
+3. Inspect logs in `tests/test_dry_results/` and `<repo>/modularconfig-install.log`.
 
 ## Dry-run
 
@@ -40,7 +40,7 @@ tests/scripts/trace_dry_all_pm.sh
 
 ## Log locations
 
-- Default installer log: `./modularconfig-install.log`
+- Default installer log: `<repo>/modularconfig-install.log`
 - Test artifacts: `tests/test_dry_results/`
 
 ## Editing package groups

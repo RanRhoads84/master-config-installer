@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/theming.sh — install Nerd Fonts and wallpapers via theming/
+# functions/theming.sh — install Nerd Fonts and wallpapers via theming/
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/npm.sh — install global npm packages from packages/npm.txt
+# functions/npm.sh — install global npm packages from packages/npm.txt
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

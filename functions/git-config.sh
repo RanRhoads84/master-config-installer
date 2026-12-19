@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/git-config.sh — interactive git global configuration
+# functions/git-config.sh — interactive git global configuration
 # Can be sourced by install.sh (uses DRY_RUN, ASSUME_YES, run_cmd, log from parent)
 # or run standalone.
 

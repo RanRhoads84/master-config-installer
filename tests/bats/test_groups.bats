@@ -41,3 +41,11 @@ csi() { cd "$REPO_DIR" && run ./install.sh --dry-run --pm apt --log "$BATS_TEST_
   [ "$status" -eq 1 ]
   [[ "$output" == *"No matching groups"* ]]
 }
+
+@test "install.sh works from any directory and logs to the repo root by default" {
+  cd "$BATS_TEST_TMPDIR"
+  run "$REPO_DIR/install.sh" --dry-run --yes --pm apt --groups "Programming Languages"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"golang-go nodejs npm"* ]]
+  [[ "$output" != *"Package list file not found"* ]]
+}

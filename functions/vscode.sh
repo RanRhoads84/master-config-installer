@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/vscode.sh — install Visual Studio Code
+# functions/vscode.sh — install Visual Studio Code
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

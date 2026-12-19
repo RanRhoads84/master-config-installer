@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/cargo.sh — install cargo packages from packages/cargo.txt
+# functions/cargo.sh — install cargo packages from packages/cargo.txt
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup/vim-config.sh — install vim configuration from vim-config/
+# functions/vim-config.sh — install vim configuration from vim-config/
 # Sourceable by install.sh or runnable standalone.
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

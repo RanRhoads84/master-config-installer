@@ -74,7 +74,7 @@ The installer uses a consolidated package list (`packages/pkg-list.txt`) organiz
 Package names are automatically mapped for different distributions (e.g., `fd-find` and `batcat` on Debian/Ubuntu).
 
 Notes:
-- Use `--log <file>` to change the logfile location (defaults to `./modularconfig-install.log`).
+- Use `--log <file>` to change the logfile location (defaults to `<repo>/modularconfig-install.log`).
 - The script will attempt to skip already-installed packages and supports `apt`, `dnf`, `pacman`, and `zypper` (use `--pm` to override detection).
 - Set `IGNORE_PKG_DB=1` to skip package database checks.
 - Package names may vary by distribution; edit `packages/pkg-list.txt` to customize.
@@ -132,7 +132,7 @@ Thanks to everyone who has contributed—ModularConfig Suite (CSI) stands on top
 To test the unified installer:
 
 1. Run `./install.sh --dry-run` to preview actions without making changes.
-2. Check the log file (`./modularconfig-install.log` by default) for detailed output.
+2. Check the log file (`<repo>/modularconfig-install.log` by default) for detailed output.
 3. For non-interactive testing, use `--groups <list> --yes`.
 4. To dry-run against all supported package managers, use `tests/scripts/test_dry_all_pm.sh`.
 5. For verbose traces, use `tests/scripts/trace_dry_all_pm.sh` (logs land in `tests/test_dry_results/`).

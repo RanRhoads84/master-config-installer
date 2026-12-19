@@ -78,7 +78,7 @@ tests/scripts/trace_dry_all_pm.sh
 
 4. **Review logs**
 
-- Default installer log: `./modularconfig-install.log`
+- Default installer log: `<repo>/modularconfig-install.log`
 - Harness logs: `tests/test_dry_results/`
 
 ---

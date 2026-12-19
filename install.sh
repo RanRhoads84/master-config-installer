@@ -4,12 +4,15 @@
 
 IFS=$'\n\t'
 
-# shellcheck source=libs/text_mods.bash
-source "$(dirname "$0")/libs/text_mods.bash"
-# shellcheck source=libs/aur_helper.bash
-source "$(dirname "$0")/libs/aur_helper.bash"
+# Resolve the repo root once so the installer works from any directory.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-LOGFILE="./modularconfig-install.log"
+# shellcheck source=libs/text_mods.bash
+source "$REPO_ROOT/libs/text_mods.bash"
+# shellcheck source=libs/aur_helper.bash
+source "$REPO_ROOT/libs/aur_helper.bash"
+
+LOGFILE="$REPO_ROOT/modularconfig-install.log"
 DRY_RUN=0
 ASSUME_YES=0
 SELECT_GROUPS=""
@@ -17,7 +20,7 @@ PM_INSTALL_CMD=""
 OVERRIDE_PM=""
 IGNORE_PKG_DB="${IGNORE_PKG_DB:-0}"
 # USE_AUR / AUR_HELPER / AUR_HELPER_OVERRIDE are managed by libs/aur_helper.bash
-CONSOLIDATED_FILE="packages/pkg-list.txt"
+CONSOLIDATED_FILE="$REPO_ROOT/packages/pkg-list.txt"
 declare -a ORDERED_GROUP_INDICES=()
 
 usage() {
@@ -28,7 +31,7 @@ Options:
   --dry-run        Print commands that would be run (no changes)
   --yes, -y        Assume yes to prompts
   --pm <name>      Override detected package manager (apt|dnf|pacman|zypper)
-  --log <file>     Path to log file (default: ./modularconfig-install.log)
+  --log <file>     Path to log file (default: <repo>/modularconfig-install.log)
   --groups <list>  Comma-separated group names to select non-interactively
   --no-aur         On pacman, do not use an AUR helper (yay/paru)
   -h, --help       Show this help
@@ -141,23 +144,23 @@ set_pm_install_cmd() {
 #}
 
 # shellcheck source=functions/summary.sh
-source "$(dirname "$0")/functions/summary.sh"
+source "$REPO_ROOT/functions/summary.sh"
 # shellcheck source=functions/npm.sh
-source "$(dirname "$0")/functions/npm.sh"
+source "$REPO_ROOT/functions/npm.sh"
 # shellcheck source=functions/cargo.sh
-source "$(dirname "$0")/functions/cargo.sh"
+source "$REPO_ROOT/functions/cargo.sh"
 # shellcheck source=functions/vim-config.sh
-source "$(dirname "$0")/functions/vim-config.sh"
+source "$REPO_ROOT/functions/vim-config.sh"
 # shellcheck source=functions/theming.sh
-source "$(dirname "$0")/functions/theming.sh"
+source "$REPO_ROOT/functions/theming.sh"
 # shellcheck source=functions/flatpak.sh
-source "$(dirname "$0")/functions/flatpak.sh"
+source "$REPO_ROOT/functions/flatpak.sh"
 # shellcheck source=functions/vscode.sh
-source "$(dirname "$0")/functions/vscode.sh"
+source "$REPO_ROOT/functions/vscode.sh"
 # shellcheck source=functions/modularshell.sh
-source "$(dirname "$0")/functions/modularshell.sh"
+source "$REPO_ROOT/functions/modularshell.sh"
 # shellcheck source=functions/git-config.sh
-source "$(dirname "$0")/functions/git-config.sh"
+source "$REPO_ROOT/functions/git-config.sh"
 
 declare -a MODULE_NAMES=("npm" "Cargo" "Vim Config" "Theming Assets" "Flatpak" "VS Code" "ModularShell" "Git Config")
 declare -a MODULE_FUNCS=("do_npm" "do_cargo" "do_vim_config" "do_theming_assets" "do_flatpak_setup" "do_vscode_setup" "do_modularshell" "do_git_config")

@@ -16,7 +16,7 @@
 Notes:
 
 - `--dry-run` and `--yes` are independent flags. Dry-run prints commands without executing them but does not skip prompts on its own.
-- The installer writes a log file (default: `./modularconfig-install.log`).
+- The installer writes a log file (default: `<repo>/modularconfig-install.log`).
 
 ## Command-line options
 
@@ -61,7 +61,7 @@ Environment variables:
 
 Default log file is created in the repo root:
 
-- `./modularconfig-install.log`
+- `<repo>/modularconfig-install.log`
 
 To change it:
 

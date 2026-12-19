@@ -28,7 +28,7 @@ Override the detected package manager (apt, dnf, pacman, or zypper).
 .TP
 .B --log \fIfile\fR
 Write logs to the specified path (default:
-.I ./modularconfig-install.log
+.I <repo>/modularconfig-install.log
 ).
 .TP
 .B --groups \fIlist\fR
@@ -49,16 +49,7 @@ Optional helper menu for module installers.
 .TP
 .I modularshell/install.sh
 Standalone installer for the ModularShell module.
-.TP
-.I modularnotes/install.sh
-Standalone installer for the ModularNotes module.
 .SH MODULES
-.TP
-.I browsers/
-Browser helpers and search utilities.
-.TP
-.I modularnotes/
-Note taking and task helpers.
 .TP
 .I modularshell/
 Modular Bash configuration and shell helpers.
@@ -91,8 +82,8 @@ Set to 1 to skip package database checks when running
 .
 .SH EXAMPLES
 .EX
-./install.sh --dry-run
-./install.sh --groups "Fonts & Themes" --yes
+\&./install.sh --dry-run
+\&./install.sh --groups "Fonts & Themes" --yes
 IGNORE_PKG_DB=1 ./install.sh --dry-run --yes --pm dnf
 .EE
 .SH NOTES
