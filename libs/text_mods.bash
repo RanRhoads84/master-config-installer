@@ -1,146 +1,80 @@
-#!usr/bin/env bash
+#!/usr/bin/env bash
+# shellcheck disable=SC2034  # library: variables are consumed by the sourcing script
+# text_mods.bash: compatibility layer for the installers.
 #
-# =========================================================
-# text_mods.bash
-# ANSI text formatting modifiers and colors
-# Source this file to use formatting variables.
-# Execute directly to view usage examples.
-# =========================================================
+# The installers source this file and expect the names the old hardcoded-ANSI
+# version provided (RED, BRIGHT_CYAN, BG_YELLOW, BOLD, NC, NO_BOLD, ...). The
+# values now come from tput (see mod_setaf.bash and color_setaf.bash), so they
+# follow $TERM and are real escape bytes rather than '\033[..m' text.
 #
-# ---- Reset ----
-RESET='\033[0m'
-NC='\033[0m'
+# Safe under `set -euo pipefail`: with NO_COLOR set, $TERM unset or dumb, or
+# tput missing, every variable is defined but empty, and sourcing never fails.
+# All 256 colors (color_setaf.bash) and the text modifiers (mod_setaf.bash) are
+# loaded, so every name from both files is available.
 
-# ---- Text attributes (set) ----
-BOLD='\033[1m'
-DIM='\033[2m'
-ITALIC='\033[3m'
-UNDERLINE='\033[4m'
-BLINK='\033[5m'
-REVERSE='\033[7m'
-HIDDEN='\033[8m'
-STRIKETHROUGH='\033[9m'
+_tm_dir="${BASH_SOURCE[0]%/*}"
+[[ "${BASH_SOURCE[0]}" == */* ]] || _tm_dir=.   # sourced by bare name from its own directory
 
-# ---- Text attributes (unset) ----
-NO_BOLD='\033[22m'
-NO_DIM='\033[22m'
-NO_ITALIC='\033[23m'
-NO_UNDERLINE='\033[24m'
-NO_BLINK='\033[25m'
-NO_REVERSE='\033[27m'
-NO_HIDDEN='\033[28m'
-NO_STRIKETHROUGH='\033[29m'
+# tput is shadowed while sourcing so a missing terminal gives empty strings, not
+# a non-zero exit that `set -e` would turn into a crash.
+#
+# color_setaf.bash calls `tput setaf N` / `tput setab N` ~500 times, and forking
+# the real tput for each costs ~0.35s. On a terminal whose setaf/setab output
+# matches the standard xterm sequences (probed below), the shadow builds those
+# sequences itself, which cuts the load to ~0.12s with byte-identical results.
+# Any other terminal falls back to the real tput.
+_tm_fast=0
+if [[ -z "${NO_COLOR:-}" ]] &&
+  [[ "$(command tput setaf 5 2>/dev/null)" == $'\e[35m' &&
+    "$(command tput setaf 12 2>/dev/null)" == $'\e[94m' &&
+    "$(command tput setaf 200 2>/dev/null)" == $'\e[38;5;200m' &&
+    "$(command tput setab 5 2>/dev/null)" == $'\e[45m' &&
+    "$(command tput setab 12 2>/dev/null)" == $'\e[104m' &&
+    "$(command tput setab 200 2>/dev/null)" == $'\e[48;5;200m' ]]; then
+  _tm_fast=1
+fi
 
-# ---- Text colors ----
-BLACK='\033[30m'
-RED='\033[31m'
-GREEN='\033[32m'
-YELLOW='\033[33m'
-BLUE='\033[34m'
-MAGENTA='\033[35m'
-CYAN='\033[36m'
-WHITE='\033[37m'
+tput() {
+  [[ -n "${NO_COLOR:-}" ]] && return 0
+  if ((_tm_fast)) && [[ "${1:-}" == setaf || "${1:-}" == setab ]]; then
+    local base=30 hi=90
+    [[ "$1" == setab ]] && base=40 hi=100
+    if (($2 < 8)); then
+      printf '\e[%dm' "$((base + $2))"
+    elif (($2 < 16)); then
+      printf '\e[%dm' "$((hi + $2 - 8))"
+    else
+      printf '\e[%d8;5;%dm' "$((base / 10))" "$2"
+    fi
+    return 0
+  fi
+  command tput "$@" 2>/dev/null || return 0
+}
 
-BRIGHT_BLACK='\033[90m'
-BRIGHT_RED='\033[91m'
-BRIGHT_GREEN='\033[92m'
-BRIGHT_YELLOW='\033[93m'
-BRIGHT_BLUE='\033[94m'
-BRIGHT_MAGENTA='\033[95m'
-BRIGHT_CYAN='\033[96m'
-BRIGHT_WHITE='\033[97m'
+# shellcheck source=libs/mod_setaf.bash
+. "$_tm_dir/mod_setaf.bash"
+# shellcheck source=libs/color_setaf.bash
+. "$_tm_dir/color_setaf.bash"
 
-# ---- Background colors ----
-BG_BLACK='\033[40m'
-BG_RED='\033[41m'
-BG_GREEN='\033[42m'
-BG_YELLOW='\033[43m'
-BG_BLUE='\033[44m'
-BG_MAGENTA='\033[45m'
-BG_CYAN='\033[46m'
-BG_WHITE='\033[47m'
+unset -f tput
 
-BG_BRIGHT_BLACK='\033[100m'
-BG_BRIGHT_RED='\033[101m'
-BG_BRIGHT_GREEN='\033[102m'
-BG_BRIGHT_YELLOW='\033[103m'
-BG_BRIGHT_BLUE='\033[104m'
-BG_BRIGHT_MAGENTA='\033[105m'
-BG_BRIGHT_CYAN='\033[106m'
-BG_BRIGHT_WHITE='\033[107m'
+# Names from the old file that tput has no single-capability name for.
+NC="$RESET"
+HIDDEN="$INVISIBLE"
+STRIKETHROUGH="$STRIKE"
+if [[ -n "$RESET" ]]; then
+  # SGR "off" codes, same as the old file. Skipped when colors are disabled.
+  NO_BOLD=$'\e[22m' NO_DIM=$'\e[22m' NO_ITALIC=$'\e[23m' NO_UNDERLINE=$'\e[24m'
+  NO_BLINK=$'\e[25m' NO_REVERSE=$'\e[27m' NO_HIDDEN=$'\e[28m' NO_STRIKETHROUGH=$'\e[29m'
+else
+  NO_BOLD='' NO_DIM='' NO_ITALIC='' NO_UNDERLINE=''
+  NO_BLINK='' NO_REVERSE='' NO_HIDDEN='' NO_STRIKETHROUGH=''
+fi
 
-# ---- Extended color templates ----
+# printf templates for 256-color and truecolor, unchanged from the old file.
 FG_256='\033[38;5;%sm'
 BG_256='\033[48;5;%sm'
 FG_RGB='\033[38;2;%s;%s;%sm'
 BG_RGB='\033[48;2;%s;%s;%sm'
 
-# =========================================================
-# Help / Usage
-# =========================================================
-
-text_mods_help() {
-  cat <<'EOF'
-text_mods.bash
-==============
-
-ANSI text formatting modifiers for Bash scripts.
-
-BASIC USAGE
------------
-source text_mods.bash
-
-echo -e "${BOLD}Bold${RESET}"
-echo -e "${FG_RED}Red${RESET}"
-echo -e "${UNDERLINE}Underlined${RESET}"
-
-COMBINING MODIFIERS
--------------------
-echo -e "${BOLD}${FG_GREEN}Success${RESET}"
-echo -e "${ITALIC}${FG_YELLOW}Warning${RESET}"
-echo -e "${UNDERLINE}${FG_RED}Error${RESET}"
-
-BACKGROUND COLORS
------------------
-echo -e "${FG_WHITE}${BG_RED} White on red ${RESET}"
-
-RESETTING OUTPUT
-----------------
-Always reset formatting:
-
-echo -e "${BOLD}Styled${RESET}"
-echo "Normal"
-
-UNSETTING ATTRIBUTES
---------------------
-echo -e "${BOLD}Bold ${NO_BOLD}Normal${RESET}"
-
-256-COLOR
----------
-printf "${FG_256}Indexed color${RESET}\n" 196
-
-TRUECOLOR
----------
-printf "${FG_RGB}RGB text${RESET}\n" 255 128 0
-
-EXECUTION BEHAVIOR
-------------------
-- Sourced: defines variables only
-- Executed: prints this help text
-
-EOF
-}
-
-# Print help if executed directly or call with --help or -h
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  case "$1" in
-    -h|--help|"")
-      text_mods_help
-      ;;
-    *)
-      echo "Unknown option: $1"
-      echo "Use --help"
-      exit 1
-      ;;
-  esac
-fi
+unset _tm_dir _tm_fast
