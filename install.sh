@@ -76,6 +76,14 @@ log() {
   printf "%s %s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$msg" | tee -a "$LOGFILE"
 }
 
+# Ctrl+C stops the whole run. Without a trap, yay/pacman die on the signal, the
+# loop records that package (and every one after it) as failed, and carries on.
+trap 'echo; log "Interrupted (Ctrl+C); stopping"; exit 130' INT
+
+# words <arg>...: join with spaces. IFS is newline here, so a bare "${arr[*]}"
+# would put every name on its own log line.
+words() { local IFS=' '; printf '%s' "$*"; }
+
 run_cmd() {
   local cmd="$*"
   log "RUN: $cmd"
@@ -329,6 +337,19 @@ map_name() {
     dnf:go) echo "golang" ;;
     dnf:fd-find|pacman:fd-find|zypper:fd-find) echo "fd" ;;
     pacman:pkg-config) echo "pkgconf" ;;
+    pacman:g++) echo "gcc" ;;
+    pacman:gpg) echo "gnupg" ;;
+    pacman:sqlite3) echo "sqlite" ;;
+    # Gone from the Arch repos: atk was folded into at-spi2-core, the old AUR
+    # "gdk-pixbuf" is a 0.22 source build that does not compile, mysql became
+    # mariadb, redis became valkey, and mongodb in the AUR is a multi-hour Bazel
+    # build (the -bin package is the same server, prebuilt).
+    pacman:atk) echo "at-spi2-core" ;;
+    pacman:gdk-pixbuf) echo "gdk-pixbuf2" ;;
+    pacman:mysql) echo "mariadb" ;;
+    pacman:redis) echo "valkey" ;;
+    pacman:mongodb) echo "mongodb-bin" ;;
+    pacman:wireshark) echo "wireshark-qt" ;;
     pacman:netcat) echo "openbsd-netcat" ;;
     pacman:libreoffice) echo "libreoffice-fresh" ;;
     *) echo "$1" ;;
@@ -467,7 +488,7 @@ install_package_batch() {
   done
 
   if [ ${#avail[@]} -eq 0 ]; then
-    log "No available packages found in repositories for: ${missing[*]}"
+    log "No available packages found in repositories for: $(words "${missing[@]}")"
     if [ ${#missing[@]} -gt 0 ]; then
       log "Skipping ${#missing[@]} missing packages"
     fi
@@ -500,7 +521,7 @@ install_package_batch() {
     done
   fi
   if [ ${#missing[@]} -gt 0 ]; then
-    log "Packages not found in repos and skipped: ${missing[*]}"
+    log "Packages not found in repos and skipped: $(words "${missing[@]}")"
   fi
 }
 

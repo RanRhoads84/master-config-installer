@@ -288,3 +288,52 @@ have_yay() { printf '#!/bin/sh\nexit 0\n' >"$STUBS/yay"; chmod +x "$STUBS/yay"; 
   run bash -c "echo 0 | AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
   [[ "$output" != *"AUR Helper (yay/paru)"* ]]
 }
+
+@test "pacman: names gone from the Arch repos map to their replacements" {
+  printf '# T\natk\ngdk-pixbuf\nmysql\nredis\nmongodb\nwireshark\ng++\ngpg\nsqlite3\n' >"$PKG_LIST"
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm pacman --no-aur --groups T
+  grep -q 'pacman -S --needed --noconfirm at-spi2-core gdk-pixbuf2 mariadb valkey mongodb-bin wireshark-qt gcc gnupg sqlite ' "$LOG"
+}
+
+@test "log lines list package names on one line (IFS is newline in the installer)" {
+  printf '# T\nzz-bad\nzz-gone\n' >"$PKG_LIST"
+  printf 'zz-bad\n' >"$KNOWN"
+  csi --yes --pm apt --groups T
+  grep -q 'skipped: zz-gone$' "$LOG"
+  printf '# T\nzz-gone\nzz-gone2\n' >"$PKG_LIST"
+  csi --yes --pm apt --groups T
+  grep -q 'for: zz-gone zz-gone2$' "$LOG"
+}
+
+@test "Ctrl+C stops the run: no later package is blamed, exit is 130" {
+  printf '# T\nzz-1\nzz-2\n# U\nzz-3\n' >"$PKG_LIST"
+  # pacman: -Syu returns at once, any install hangs until interrupted. Like a real
+  # yay it exits 1 on SIGINT instead of dying, which is what fooled the old loop.
+  cat >"$STUBS/pacman" <<'EOS'
+#!/bin/sh
+case "$*" in *-Syu*) exit 0 ;; esac
+trap 'echo "Interrupt signal received" >&2; exit 1' INT
+sleep 30 &
+wait
+EOS
+  chmod +x "$STUBS/pacman"
+  run python3 - "$REPO_DIR" "$LOG" <<'EOS'
+import os, signal, subprocess, sys, time
+repo, log = sys.argv[1:3]
+def child():
+    os.setsid()
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+env = dict(os.environ, IGNORE_PKG_DB="1")
+p = subprocess.Popen(["./install.sh", "--yes", "--pm", "pacman", "--no-aur", "--log", log],
+                     cwd=repo, env=env, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=child)
+time.sleep(2)
+os.killpg(p.pid, signal.SIGINT)
+print(p.wait(timeout=15))
+EOS
+  [ "$status" -eq 0 ]
+  [ "$output" = "130" ]
+  grep -q 'Interrupted (Ctrl+C)' "$LOG"
+  ! grep -q 'Failed to install' "$LOG"
+  ! grep -q 'RUN: .*zz-3' "$LOG"
+}

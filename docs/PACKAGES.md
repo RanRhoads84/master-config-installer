@@ -52,7 +52,7 @@ Some package names differ between distros. CSI includes lightweight mapping (cur
 - On `apt`: `fd` → `fd-find`, `go` → `golang-go` (`bat` stays `bat`; `batcat` is only the binary name Debian gives it)
 - On `dnf`: `go` → `golang`
 - On `dnf/pacman/zypper`: `fd-find` → `fd`
-- On `pacman`: `pkg-config` → `pkgconf`, `netcat` → `openbsd-netcat`, `libreoffice` → `libreoffice-fresh`
+- On `pacman`: `pkg-config` → `pkgconf`, `netcat` → `openbsd-netcat`, `libreoffice` → `libreoffice-fresh`, `atk` → `at-spi2-core`, `gdk-pixbuf` → `gdk-pixbuf2`, `mysql` → `mariadb`, `redis` → `valkey`, `mongodb` → `mongodb-bin`, `wireshark` → `wireshark-qt`, `g++` → `gcc`, `gpg` → `gnupg`, `sqlite3` → `sqlite`
 
 If you add packages that have different names across distros, add a line to the `map_name` table in `install.sh`. A name that doesn't exist on the target distro is skipped and listed as unavailable; it no longer sinks the rest of its group.
 

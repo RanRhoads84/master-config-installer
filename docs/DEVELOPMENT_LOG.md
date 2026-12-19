@@ -214,3 +214,11 @@ Found by parsing `modularconfig-install.log` (two real runs, June 9 apt and June
 - **Menu failure report**: after each menu action, if a package failed (or was unavailable) the menu now prints it with the package manager's last error line and waits for Enter, instead of clearing the screen at once. Clean installs don't pause. `_PKG_FAILED_WHY` holds the reasons; `menu_report` in `install.sh`.
 - **Summary alignment**: `_strip_ansi` in `functions/summary.sh`; tput's reset is `ESC ( B ESC [ m`, which the old width calculation left in (rows drifted by 3 per reset). `tests/bats/test_summary.bats`.
 - **Root and AUR helpers**: yay/paru/makepkg refuse to run as root, so as root `apply_aur_helper` returns no helper and the installer uses plain `pacman` (a root-only Arch container used to fail every group with "Avoid running yay as root/sudo"). The AUR Helper menu row is hidden as root. Menu cells: the multibyte `─` placeholders moved out of `%9s`/`%13s` (printf pads by bytes).
+
+## Arch container test run (December 19, 2026)
+Found by parsing the log of a non-root Arch container run (yay, `builder` user, several Ctrl+C presses).
+- **Ctrl+C did not stop the installer.** yay catches SIGINT and exits 1, so the loop logged the interrupted package as failed, then tried every remaining package (each dying at once with exit 141, SIGPIPE) and blamed them all. `install.sh` now traps INT, logs `Interrupted (Ctrl+C); stopping` and exits 130.
+- **pacman names that are gone or wrong**: `atk` -> `at-spi2-core`, `gdk-pixbuf` -> `gdk-pixbuf2` (the AUR package of that name is a 0.22 source build that does not compile), `mysql` -> `mariadb`, `redis` -> `valkey`, `wireshark` -> `wireshark-qt`, `mongodb` -> `mongodb-bin` (the AUR source package is a 13,000-step Bazel build, which is why it was interrupted), plus `g++` -> `gcc`, `gpg` -> `gnupg`, `sqlite3` -> `sqlite`.
+- **Log cosmetics**: `IFS` is newline, so `${missing[*]}` and the git config `RUN:` lines put one word per log line. Joined with the `words` helper / a local `IFS`.
+- **Not fixed (real build failures, correctly reported)**: `virt-p2v` and `virt-v2v` need AUR `nbdkit`, whose `check()` fails inside the container.
+- Tests: three new cases in `tests/bats/test_installer_fixes.bats` (mappings, log joins, Ctrl+C with a stub that behaves like yay). The Ctrl+C test fails without the trap.

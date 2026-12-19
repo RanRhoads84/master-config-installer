@@ -42,8 +42,9 @@ _gcfg_header() {
 }
 
 _gcfg_run() {
-    log "RUN: $*"
-    [ "${DRY_RUN:-0}" -eq 1 ] && { log "DRY-RUN: $*"; return 0; }
+    local shown; shown="$(IFS=' '; printf '%s' "$*")"  # IFS is newline under install.sh
+    log "RUN: $shown"
+    [ "${DRY_RUN:-0}" -eq 1 ] && { log "DRY-RUN: $shown"; return 0; }
     "$@"
 }
 
