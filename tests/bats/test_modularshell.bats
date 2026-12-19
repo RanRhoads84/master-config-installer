@@ -9,6 +9,8 @@ setup() {
   export HOME="$BATS_TEST_TMPDIR/home"
   mkdir -p "$HOME"
   export NO_COLOR=1
+  # Never run a real package manager from the tests, whatever the host has.
+  export MODULARSHELL_INSTALL_CMD=true
 }
 
 # setsid drops the controlling terminal, the situation (CI, ssh -T) that used to
@@ -275,39 +277,40 @@ clean() { printf '%s\n' "$output" | grep -v 'terminal process group\|no job cont
 # when sourced) and run install_bat_support in dry-run with the given stubs.
 bat_support() {
   run bash -c "source '$REPO_DIR/modularshell/install.sh'
-    DRY_RUN=1 MODULARSHELL_INSTALL_CMD='sudo pacman -S --needed --noconfirm'
+    DRY_RUN=1
     $1
     install_bat_support"
 }
 
-@test "bat-extras is offered on pacman even when bat is already installed" {
-  bat_support 'command_exists() { case $1 in bat|pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+@test "bat-extras is installed when bat is, without asking (ask_yn would say no)" {
+  bat_support 'command_exists() { case $1 in bat) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 1; }'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] sudo pacman -S --needed --noconfirm bat-extras"* ]]
-  [[ "$output" != *"noconfirm bat bat-extras"* ]]
-}
-
-@test "declining bat-extras still deploys bat.bash" {
-  bat_support 'command_exists() { case $1 in bat|pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 1; }'
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"bat-extras"* ]]
+  [[ "$output" == *"[dry-run] true bat-extras"* ]]
   [[ "$output" == *"bat config deployed"* ]]
 }
 
-@test "bat missing: bat and bat-extras install in one command" {
-  bat_support 'command_exists() { case $1 in pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
-  [[ "$output" == *"noconfirm bat bat-extras"* ]]
+@test "bat missing and accepted: bat and bat-extras are separate installs" {
+  bat_support 'command_exists() { return 1; }; ask_yn() { return 0; }'
+  # a plain "bat" install (not just the prefix of "bat-extras")
+  printf '%s\n' "$output" | grep -Eq '\[dry-run\] true bat([^-]|$)'
+  [[ "$output" == *"[dry-run] true bat-extras"* ]]
+  [[ "$output" != *"true bat bat-extras"* ]]
 }
 
-@test "nothing is installed when bat-extras (batgrep) is already there" {
-  bat_support 'command_exists() { case $1 in bat|pacman|batgrep) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
-  [[ "$output" != *"[dry-run] sudo"* ]]
+@test "bat missing and declined: nothing is installed" {
+  bat_support 'command_exists() { return 1; }; ask_yn() { return 1; }'
+  [[ "$output" != *"[dry-run]"* ]]
+}
+
+@test "nothing is installed when batman is already there" {
+  bat_support 'command_exists() { case $1 in bat|batman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+  [[ "$output" != *"[dry-run] true"* ]]
   [[ "$output" == *"bat config deployed"* ]]
 }
 
-@test "bat-extras is only requested on pacman" {
-  bat_support 'command_exists() { case $1 in bat|apt) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
-  [[ "$output" != *"bat-extras"* ]]
+@test "a distro without bat-extras warns and still deploys bat.bash" {
+  bat_support 'command_exists() { case $1 in bat) return 0 ;; *) return 1 ;; esac; }; run() { return 1; }'
+  [[ "$output" == *"bat-extras is not available here"* ]]
 }
 
 @test "the main installer's package list includes bat-extras next to bat" {

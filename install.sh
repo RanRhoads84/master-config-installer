@@ -371,6 +371,15 @@ install_package_batch() {
   local packages=("$@")
   local mapped=()
   local pkg
+  # bat-extras rides along with bat: the shell config runs batman at startup.
+  local has_bat=0 has_extras=0
+  for pkg in "${packages[@]}"; do
+    [ "$pkg" = "bat" ] && has_bat=1
+    [ "$pkg" = "bat-extras" ] && has_extras=1
+  done
+  if [ "$has_bat" -eq 1 ] && [ "$has_extras" -eq 0 ]; then
+    packages+=("bat-extras")
+  fi
   for pkg in "${packages[@]}"; do
     [ -z "$pkg" ] && continue
     mapped+=("$(map_name "$pkg")")

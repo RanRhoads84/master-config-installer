@@ -196,3 +196,17 @@ menu() {
   run bash -c "echo 0 | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --no-aur --log '$LOG'"
   [[ "$output" != *"AUR Helper"* ]]
 }
+
+@test "main installer: choosing bat also installs bat-extras" {
+  printf '# T\nbat\nzz-1\n' >"$PKG_LIST"
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm apt --groups T
+  [ "$(grep -c '^[0-9T:Z-]* DRY-RUN: sudo apt install.*bat-extras' "$LOG")" -eq 1 ]
+}
+
+@test "main installer: bat-extras is not duplicated, and does not pull in bat" {
+  printf '# T\nbat\nbat-extras\n# U\nbat-extras\n' >"$PKG_LIST"
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm apt --groups T
+  [ "$(grep 'DRY-RUN: sudo apt install' "$LOG" | grep -o 'bat-extras' | wc -l)" -eq 1 ]
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm apt --groups U
+  ! grep 'DRY-RUN: sudo apt install' "$LOG" | tail -1 | grep -Eq ' bat( |$)'
+}

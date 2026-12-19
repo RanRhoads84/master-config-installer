@@ -135,28 +135,33 @@ install_tools() {
   fi
 }
 
+# install_pkgs <pkg...>: install with the detected package manager. Warns and
+# returns 1 on failure instead of aborting the whole installer.
+install_pkgs() {
+  if ! set_install_cmd; then
+    msg "   ⚠ Could not detect package manager" "$YELLOW"
+    return 1
+  fi
+  if ! run "${INSTALL[@]}" "$@"; then
+    msg "   ⚠ $* install failed" "$YELLOW"
+    return 1
+  fi
+}
+
 # bat.bash only makes sense with bat installed: deploy it when bat is present,
-# or after offering to install it. bat-extras (batgrep, batdiff, batman, ...) is
-# packaged on Arch only, and is offered even when bat is already installed.
+# or after offering to install it. bat.bash runs batman (from bat-extras) at
+# shell start, so bat-extras is installed whenever bat is, without asking. It is
+# a separate command so a distro that does not package it cannot sink bat.
 install_bat_support() {
-  local pkgs=()
   if ! command_exists bat; then
     ask_yn "Install bat for syntax-highlighted file viewing?" || return 0
-    pkgs+=(bat)
+    install_pkgs bat || return 0
   fi
-  if command_exists pacman && ! command_exists batgrep; then
-    if ((${#pkgs[@]})) || ask_yn "Install bat-extras (batgrep, batdiff, batman, ...)?"; then
-      pkgs+=(bat-extras)
-    fi
+  if ! command_exists batman; then
+    install_pkgs bat-extras ||
+      msg "   ⚠ bat-extras is not available here; batman will be missing" "$YELLOW"
   fi
-  if ((${#pkgs[@]})); then
-    if ! set_install_cmd; then
-      msg "   ⚠ Could not detect package manager" "$YELLOW"
-    elif ! run "${INSTALL[@]}" "${pkgs[@]}"; then
-      msg "   ⚠ ${pkgs[*]} install failed" "$YELLOW"
-    fi
-  fi
-  # Without bat there is nothing for bat.bash to configure.
+  # Without bat there is nothing for bat.bash to configure (dry-run never installs).
   if ! ((DRY_RUN)) && ! command_exists bat; then
     return 0
   fi
