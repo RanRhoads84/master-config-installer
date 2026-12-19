@@ -31,7 +31,9 @@ export BAT_STYLE="${BAT_STYLE:-numbers,changes,header-filename,grid,snip}"
 # Pager command — set to empty string ("") to globally disable paging.
 # bat passes -RFKX to less by default; explicit args here override that.
 export BAT_PAGER="${BAT_PAGER:-less -RFiKX}"
-export MANWIDTH=$(tput cols)
+# tput fails without a terminal (scripts, CI); fall back instead of erroring.
+MANWIDTH="$(tput cols 2>/dev/null || echo 80)"
+export MANWIDTH
 
 # ============================================================================
 # BATMAN — coloured man pages

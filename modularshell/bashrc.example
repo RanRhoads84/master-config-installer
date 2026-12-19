@@ -66,7 +66,8 @@ path_append() {
 }
 
 # Default editors
-export EDITOR=$(command -v vim)
+EDITOR="$(command -v vim || command -v vi || command -v nano)"
+export EDITOR
 export VISUAL="$EDITOR"
 
 # Better less defaults
@@ -97,25 +98,24 @@ fi
 
 BASH_CONFIG_DIR="$HOME/.config/bash"
 
-# Load all bash configuration files
+# Load all bash configuration files. Errors are shown (bash prints the file, line
+# and reason itself) followed by a warning naming the module, so a broken file
+# is never silent. The loops stay inline, not in a helper function, because
+# `declare -A` and friends in a sourced file would turn local inside a function.
 if [ -d "$BASH_CONFIG_DIR" ]; then
     # Load main configuration files
     for config in "$BASH_CONFIG_DIR"/*.bash; do
-        if [ -f "$config" ]; then
-            if ! source "$config" 2>/dev/null; then
-                echo "⚠ Warning: Error loading $(basename "$config")" >&2
-            fi
-        fi
+        [ -f "$config" ] || continue
+        # shellcheck source=/dev/null
+        source "$config" || echo "⚠ Warning: Error loading $config" >&2
     done
 
     # Load function files
     if [ -d "$BASH_CONFIG_DIR/functions" ]; then
         for func in "$BASH_CONFIG_DIR/functions"/*.bash; do
-            if [ -f "$func" ]; then
-                if ! source "$func" 2>/dev/null; then
-                    echo "⚠ Warning: Error loading $(basename "$func")" >&2
-                fi
-            fi
+            [ -f "$func" ] || continue
+            # shellcheck source=/dev/null
+            source "$func" || echo "⚠ Warning: Error loading $func" >&2
         done
     fi
 fi

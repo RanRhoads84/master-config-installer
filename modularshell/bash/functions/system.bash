@@ -153,13 +153,13 @@ pkg_init() {
     remove() { pkg_remove "$@"; }
     search() { pkg_search "$@"; }
     update() { pkg_update; }
-    upgrade() { pkg_upgrade; }
+    upgrade() { pkg_upgrade "$@"; }
     autoremove() { pkg_autoremove; }
     uplist() { pkg_uplist; }
     info() { pkg_info "$@"; }
 
     # Zypper Exclusive
-    newrecs() { pkg_newrecs; }
+    newrecs() { pkg_newrecs "$@"; }
     refresh() { pkg_refresh; }
     patches() { pkg_patchs; }
 }
@@ -215,7 +215,8 @@ print_distro_logo() {
         return
     fi
 
-    printf "%s%s\n" "$indent" "$BOLD" "$RED" "fastfetch is not installed. Please install 'fastfetch' to display the distro logo. $RESET"
+    # One argument per %s: the old format had 2 conversions for 4 arguments.
+    printf "%s%s%s%s\n" "$BOLD" "$RED" "fastfetch is not installed. Please install 'fastfetch' to display the distro logo." "$RESET"
 }
 
 # System Overview

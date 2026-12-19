@@ -231,3 +231,38 @@ clean() { printf '%s\n' "$output" | grep -v 'terminal process group\|no job cont
   ishell 'source ~/.bashrc >/dev/null 2>&1; source ~/.bashrc >/dev/null 2>&1; grep -o "history -a" <<<"$PROMPT_COMMAND" | wc -l'
   [ "$(clean | tail -1)" = "1" ]
 }
+
+# ---------------------------------------------------------------------------
+# A broken module must be reported, not hidden
+# ---------------------------------------------------------------------------
+
+@test "a module with a syntax error is reported with its path and the shell's own message" {
+  install_ms
+  printf 'this is ( not valid bash\n' >"$HOME/.config/bash/zz_broken.bash"
+  ishell 'echo shell-still-works'
+  [[ "$output" == *"zz_broken.bash"* ]]
+  [[ "$output" == *"syntax error"* ]]
+  [[ "$output" == *"Warning: Error loading $HOME/.config/bash/zz_broken.bash"* ]]
+  [[ "$output" == *"shell-still-works"* ]]
+}
+
+@test "a broken function file is reported and the other functions still load" {
+  install_ms
+  printf 'oops (\n' >"$HOME/.config/bash/functions/zz_broken.bash"
+  ishell 'type -t mkcd'
+  [[ "$output" == *"Warning: Error loading $HOME/.config/bash/functions/zz_broken.bash"* ]]
+  [[ "$output" == *"function"* ]]
+}
+
+@test "a healthy install prints no load warnings" {
+  install_ms
+  ishell 'echo ok'
+  [[ "$output" != *"Error loading"* ]]
+}
+
+@test "declare -A in a module stays global (loaders are not wrapped in a function)" {
+  install_ms
+  printf 'declare -A ms_probe=([k]=v)\n' >"$HOME/.config/bash/zz_probe.bash"
+  ishell 'echo "probe=${ms_probe[k]:-MISSING}"'
+  [[ "$output" == *"probe=v"* ]]
+}
