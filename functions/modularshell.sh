@@ -32,20 +32,36 @@ else
     _REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
 
+# Fail before anything is moved, so a bad checkout cannot leave the user
+# without a ~/.bashrc.
+_ms_check_sources() {
+    if [ ! -d "$_REPO_ROOT/modularshell/bash" ] || [ ! -f "$_REPO_ROOT/modularshell/bashrc.example" ]; then
+        log "ModularShell source files not found at $_REPO_ROOT/modularshell"
+        echo "Error: ModularShell source files not found." >&2
+        return 1
+    fi
+}
+
+# Move (not copy) the existing config into one backup folder:
+#   ~/.config/bash.backup.<ts>/               the old ~/.config/bash
+#   ~/.config/bash.backup.<ts>/.bashrc.home   the old ~/.bashrc
+# ~/.bashrc.local is never touched. The home .bashrc gets its own name because
+# an old ~/.config/bash can hold a .bashrc copy of its own.
 _ms_backup_existing() {
     local config_dir="$HOME/.config/bash"
-    local backup_dir="$HOME/.config/bash.backup.$(date +%Y%m%d_%H%M%S)"
-    local bashrc_backup="$HOME/.bashrc.backup.$(date +%Y%m%d_%H%M%S)"
+    local backup_dir
+    backup_dir="$HOME/.config/bash.backup.$(date +%Y%m%d_%H%M%S)"
 
-    if [ -f "$HOME/.bashrc" ]; then
-        run_cmd "cp \"$HOME/.bashrc\" \"$bashrc_backup\""
-        log "Backed up .bashrc to $bashrc_backup"
-    fi
+    [ -d "$config_dir" ] || [ -f "$HOME/.bashrc" ] || return 0
     if [ -d "$config_dir" ]; then
-        run_cmd "cp -a \"$config_dir\" \"$backup_dir\""
-        run_cmd "rm -rf \"$config_dir\""
-        log "Backed up existing bash config to $backup_dir"
+        run_cmd "mv \"$config_dir\" \"$backup_dir\""
+    else
+        run_cmd "mkdir -p \"$backup_dir\""
     fi
+    if [ -f "$HOME/.bashrc" ]; then
+        run_cmd "mv \"$HOME/.bashrc\" \"$backup_dir/.bashrc.home\""
+    fi
+    log "Moved existing bash config and .bashrc to $backup_dir"
 }
 
 _ms_install_files() {
@@ -149,6 +165,10 @@ do_modularshell() {
         echo "Warning: Bash 4+ recommended (you have $BASH_VERSION)"
     fi
 
+    if ! _ms_check_sources; then
+        declare -f _summary_record >/dev/null 2>&1 && _summary_record "ModularShell" "failed" "source files not found"
+        return
+    fi
     _ms_backup_existing
     if ! _ms_install_files; then
         declare -f _summary_record >/dev/null 2>&1 && _summary_record "ModularShell" "failed" "source files not found"

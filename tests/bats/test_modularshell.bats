@@ -45,12 +45,80 @@ install_ms() { cd "$REPO_DIR/modularshell" && run setsid -w ./install.sh --yes <
   [ "$(cat "$HOME/.bashrc.local")" = 'export MY_KEY=secret' ]
 }
 
-@test "install backs up an existing ~/.bashrc" {
+@test "install moves an existing ~/.bashrc into the backup folder" {
   echo '# mine' >"$HOME/.bashrc"
   install_ms
   [ "$status" -eq 0 ]
-  bak=("$HOME"/.bashrc.backup.*)
-  [ "$(cat "${bak[0]}")" = '# mine' ]
+  bak=("$HOME"/.config/bash.backup.*)
+  [ "${#bak[@]}" -eq 1 ]
+  [ "$(cat "${bak[0]}/.bashrc.home")" = '# mine' ]
+  # moved, not copied: the new .bashrc is ours and no ~/.bashrc.backup.* is left behind
+  grep -q "modularshell\|Modular .bashrc" "$HOME/.bashrc"
+  [ -z "$(ls -d "$HOME"/.bashrc.backup.* 2>/dev/null)" ]
+}
+
+@test "install moves the old ~/.config/bash into the same backup folder" {
+  mkdir -p "$HOME/.config/bash/functions"
+  echo old >"$HOME/.config/bash/mine.bash"
+  echo '# home' >"$HOME/.bashrc"
+  install_ms
+  [ "$status" -eq 0 ]
+  bak=("$HOME"/.config/bash.backup.*)
+  [ "${#bak[@]}" -eq 1 ]
+  [ "$(cat "${bak[0]}/mine.bash")" = old ]
+  [ "$(cat "${bak[0]}/.bashrc.home")" = '# home' ]
+  [ ! -e "$HOME/.config/bash/mine.bash" ]
+}
+
+@test "an old .bashrc copy inside ~/.config/bash is not overwritten by the home .bashrc" {
+  mkdir -p "$HOME/.config/bash"
+  echo '# in-config copy' >"$HOME/.config/bash/.bashrc"
+  echo '# home' >"$HOME/.bashrc"
+  install_ms
+  bak=("$HOME"/.config/bash.backup.*)
+  [ "$(cat "${bak[0]}/.bashrc")" = '# in-config copy' ]
+  [ "$(cat "${bak[0]}/.bashrc.home")" = '# home' ]
+}
+
+@test "install does not touch ~/.bashrc.local when backing up" {
+  echo 'export KEEP=1' >"$HOME/.bashrc.local"
+  echo '# home' >"$HOME/.bashrc"
+  install_ms
+  [ "$(cat "$HOME/.bashrc.local")" = 'export KEEP=1' ]
+}
+
+@test "fresh home creates no backup folder" {
+  install_ms
+  [ "$status" -eq 0 ]
+  [ -z "$(ls -d "$HOME"/.config/bash.backup.* 2>/dev/null)" ]
+}
+
+@test "bad checkout fails before anything is moved" {
+  echo '# mine' >"$HOME/.bashrc"
+  work="$BATS_TEST_TMPDIR/empty" && mkdir -p "$work"
+  cp "$REPO_DIR/modularshell/install.sh" "$work/"
+  cd "$work" && run setsid -w ./install.sh --yes </dev/null
+  [ "$status" -eq 1 ]
+  [ "$(cat "$HOME/.bashrc")" = '# mine' ]
+  [ -z "$(ls -d "$HOME"/.config/bash.backup.* 2>/dev/null)" ]
+}
+
+@test "main-installer step moves ~/.bashrc and ~/.config/bash into one backup folder" {
+  mkdir -p "$HOME/.config/bash"
+  echo old >"$HOME/.config/bash/mine.bash"
+  echo '# home' >"$HOME/.bashrc"
+  run bash -c "
+    _REPO_ROOT='$REPO_DIR'
+    log() { :; }
+    run_cmd() { bash -c \"\$*\"; }
+    source '$REPO_DIR/functions/modularshell.sh'
+    _ms_check_sources && _ms_backup_existing && _ms_install_files"
+  [ "$status" -eq 0 ]
+  bak=("$HOME"/.config/bash.backup.*)
+  [ "${#bak[@]}" -eq 1 ]
+  [ "$(cat "${bak[0]}/.bashrc.home")" = '# home' ]
+  [ "$(cat "${bak[0]}/mine.bash")" = old ]
+  [ -f "$HOME/.bashrc" ] && [ -f "$HOME/.config/bash/aliases.bash" ]
 }
 
 @test "install never ships real secrets" {

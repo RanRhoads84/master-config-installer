@@ -298,16 +298,18 @@ echo $PATH
 ```
 
 ### To restore original config
-Backups are created with timestamps:
+The installer moves (not copies) your old files into one timestamped folder.
+Your old `~/.bashrc` is inside it as `.bashrc.home`; `~/.bashrc.local` is never touched:
 ```bash
-ls ~/.bashrc.backup.*
-ls ~/.config/bash.backup.*
+ls -d ~/.config/bash.backup.*
 ```
 
 ### To uninstall
 ```bash
+backup=$(ls -d ~/.config/bash.backup.* | tail -1)   # newest backup
 rm -rf ~/.config/bash
-cp ~/.bashrc.backup.[timestamp] ~/.bashrc
+mv "$backup" ~/.config/bash
+mv ~/.config/bash/.bashrc.home ~/.bashrc
 source ~/.bashrc
 ```
 

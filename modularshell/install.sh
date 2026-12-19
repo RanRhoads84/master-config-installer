@@ -13,7 +13,6 @@ NC='\033[0m' # No Color
 # Configuration
 MODULARSHELL_DIR="$HOME/.config/bash"
 CONFIG_BACKUP_DIR="$HOME/.config/bash.backup.$(date +%Y%m%d_%H%M%S)"
-BASHRC_BACKUP="$HOME/.bashrc.backup.$(date +%Y%m%d_%H%M%S)"
 
 # Print colored message
 print_msg() {
@@ -49,23 +48,34 @@ _get_install_cmd() {
     fi
 }
 
-# Backup existing configuration
+# Fail before anything is moved, so a bad checkout cannot leave the user
+# without a ~/.bashrc.
+check_sources() {
+    if [ ! -d "bash" ] || [ ! -f "bashrc.example" ]; then
+        print_msg "   ❌ Error: ModularShell files not found!" "$RED"
+        print_msg "   Please run the installer from the cloned modularshell directory" "$YELLOW"
+        exit 1
+    fi
+}
+
+# Move (not copy) the existing config into one backup folder:
+#   ~/.config/bash.backup.<timestamp>/      the old ~/.config/bash
+#   ~/.config/bash.backup.<timestamp>/.bashrc.home   the old ~/.bashrc
+# ~/.bashrc.local is never touched. The home .bashrc gets its own name because
+# an old ~/.config/bash can hold a .bashrc copy of its own.
 backup_existing() {
     if [ -d "$MODULARSHELL_DIR" ] || [ -f "$HOME/.bashrc" ]; then
         print_msg "📦 Backing up existing configuration..." "$BLUE"
-        
-        # Backup .bashrc if it exists
-        if [ -f "$HOME/.bashrc" ]; then
-            cp "$HOME/.bashrc" "$BASHRC_BACKUP"
-            print_msg "   ✓ Backed up .bashrc" "$GREEN"
-        fi
 
-        # Backup existing bash config directory
         if [ -d "$MODULARSHELL_DIR" ]; then
-            cp -a "$MODULARSHELL_DIR" "$CONFIG_BACKUP_DIR"
-            rm -rf "$MODULARSHELL_DIR"
-            print_msg "   ✓ Backed up existing config to $CONFIG_BACKUP_DIR" "$GREEN"
+            mv "$MODULARSHELL_DIR" "$CONFIG_BACKUP_DIR"
+        else
+            mkdir -p "$CONFIG_BACKUP_DIR"
         fi
+        if [ -f "$HOME/.bashrc" ]; then
+            mv "$HOME/.bashrc" "$CONFIG_BACKUP_DIR/.bashrc.home"
+        fi
+        print_msg "   ✓ Moved existing config to $CONFIG_BACKUP_DIR" "$GREEN"
     fi
 }
 
@@ -251,7 +261,7 @@ main() {
     if [[ "$1" != "--yes" ]] && [[ -z "$SKIP_CONFIRMATION" ]]; then
         # Confirm installation
         echo "This will install ModularShell to $MODULARSHELL_DIR"
-        echo "Your existing configuration will be backed up."
+        echo "Your existing ~/.config/bash and ~/.bashrc will be moved to a timestamped backup folder."
         echo
         read -p "$(echo -e ${YELLOW}Continue with installation? \(y/N\): ${NC})" -n 1 -r
         echo
@@ -263,6 +273,7 @@ main() {
     fi
     
     # Run installation steps
+    check_sources
     backup_existing
     install_modularshell
     install_man_page
