@@ -1,295 +1,192 @@
 #!/usr/bin/env bash
-# ModularShell Installation Script
+# ModularShell installer. Run it directly, or through the main installer, which
+# calls it from functions/modularshell.sh (there is only this one implementation).
+#
+#   ./install.sh [--yes] [--no-confirm] [--dry-run]
+#     --yes         no prompts at all: confirm, and decline the optional tool installs
+#     --no-confirm  skip only the "Continue?" confirmation (optional prompts stay)
+#     --dry-run     print what would change and change nothing
+#   MODULARSHELL_INSTALL_CMD overrides the package install command, e.g. the main
+#   installer passes its AUR-helper aware one.
+set -euo pipefail
 
-set -e
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[1;33m' BLUE='\033[0;34m' NC='\033[0m'
 
-# Configuration
 MODULARSHELL_DIR="$HOME/.config/bash"
 CONFIG_BACKUP_DIR="$HOME/.config/bash.backup.$(date +%Y%m%d_%H%M%S)"
+ASSUME_YES=0 NO_CONFIRM=0 DRY_RUN=0
+[[ -n "${SKIP_CONFIRMATION:-}" ]] && NO_CONFIRM=1
 
-# Print colored message
-print_msg() {
-    echo -e "${2}${1}${NC}"
+msg() { printf '%b%s%b\n' "$2" "$1" "$NC"; }
+
+# Run a mutating command, or only print it with --dry-run.
+run() {
+  if ((DRY_RUN)); then
+    msg "   [dry-run] $*" "$YELLOW"
+  else
+    "$@"
+  fi
 }
 
-# Print header
-print_header() {
-    echo
-    print_msg "✨ ModularShell Installer" "$YELLOW"
-    print_msg "==========================" "$YELLOW"
-    echo
+command_exists() { command -v "$1" >/dev/null 2>&1; }
+
+# ask_yn PROMPT: succeeds on "y". --yes and "no terminal at all" both mean no.
+# /dev/tty can exist yet be unopenable (CI, ssh -T), so probe by opening it.
+ask_yn() {
+  local reply=""
+  ((ASSUME_YES)) && return 1
+  if [[ -t 0 ]]; then
+    read -r -p "$1 (y/N): " -n 1 reply || true
+  elif (: </dev/tty) 2>/dev/null; then
+    read -r -p "$1 (y/N): " -n 1 reply </dev/tty || true
+  else
+    msg "   ℹ Skipping: $1 (no terminal available)" "$YELLOW"
+    return 1
+  fi
+  echo
+  [[ $reply =~ ^[Yy]$ ]]
 }
 
-# Check if command exists
-command_exists() {
-    command -v "$1" >/dev/null 2>&1
-}
-
-# Set INSTALL_CMD for the detected package manager; return 1 if none found
-_get_install_cmd() {
-    if command_exists apt; then
-        INSTALL_CMD="sudo apt install -y"
-    elif command_exists dnf; then
-        INSTALL_CMD="sudo dnf install -y"
-    elif command_exists pacman; then
-        INSTALL_CMD="sudo pacman -S --noconfirm"
-    elif command_exists zypper; then
-        INSTALL_CMD="sudo zypper install -y"
-    else
-        INSTALL_CMD=""
-        return 1
-    fi
+# Sets the INSTALL array (command words); returns 1 when no package manager is found.
+set_install_cmd() {
+  local cmd
+  if [[ -n "${MODULARSHELL_INSTALL_CMD:-}" ]]; then
+    cmd="$MODULARSHELL_INSTALL_CMD"
+  elif command_exists apt; then cmd="sudo apt install -y"
+  elif command_exists dnf; then cmd="sudo dnf install -y"
+  elif command_exists pacman; then cmd="sudo pacman -S --needed --noconfirm"
+  elif command_exists zypper; then cmd="sudo zypper install -y"
+  else return 1
+  fi
+  read -r -a INSTALL <<<"$cmd"
 }
 
 # Fail before anything is moved, so a bad checkout cannot leave the user
 # without a ~/.bashrc.
 check_sources() {
-    if [ ! -d "bash" ] || [ ! -f "bashrc.example" ]; then
-        print_msg "   ❌ Error: ModularShell files not found!" "$RED"
-        print_msg "   Please run the installer from the cloned modularshell directory" "$YELLOW"
-        exit 1
-    fi
+  if [[ ! -d bash || ! -f bashrc.example ]]; then
+    msg "   ❌ Error: ModularShell files not found next to the installer." "$RED"
+    exit 1
+  fi
 }
 
 # Move (not copy) the existing config into one backup folder:
-#   ~/.config/bash.backup.<timestamp>/      the old ~/.config/bash
-#   ~/.config/bash.backup.<timestamp>/.bashrc.home   the old ~/.bashrc
+#   ~/.config/bash.backup.<ts>/               the old ~/.config/bash
+#   ~/.config/bash.backup.<ts>/.bashrc.home   the old ~/.bashrc
 # ~/.bashrc.local is never touched. The home .bashrc gets its own name because
 # an old ~/.config/bash can hold a .bashrc copy of its own.
 backup_existing() {
-    if [ -d "$MODULARSHELL_DIR" ] || [ -f "$HOME/.bashrc" ]; then
-        print_msg "📦 Backing up existing configuration..." "$BLUE"
-
-        if [ -d "$MODULARSHELL_DIR" ]; then
-            mv "$MODULARSHELL_DIR" "$CONFIG_BACKUP_DIR"
-        else
-            mkdir -p "$CONFIG_BACKUP_DIR"
-        fi
-        if [ -f "$HOME/.bashrc" ]; then
-            mv "$HOME/.bashrc" "$CONFIG_BACKUP_DIR/.bashrc.home"
-        fi
-        print_msg "   ✓ Moved existing config to $CONFIG_BACKUP_DIR" "$GREEN"
-    fi
+  [[ -d "$MODULARSHELL_DIR" || -f "$HOME/.bashrc" ]] || return 0
+  msg "📦 Backing up existing configuration..." "$BLUE"
+  if [[ -d "$MODULARSHELL_DIR" ]]; then
+    run mv "$MODULARSHELL_DIR" "$CONFIG_BACKUP_DIR"
+  else
+    run mkdir -p "$CONFIG_BACKUP_DIR"
+  fi
+  [[ ! -f "$HOME/.bashrc" ]] || run mv "$HOME/.bashrc" "$CONFIG_BACKUP_DIR/.bashrc.home"
+  msg "   ✓ Moved existing config to $CONFIG_BACKUP_DIR" "$GREEN"
 }
 
-install_modularshell() {
-    print_msg "🚀 Installing ModularShell..." "$BLUE"
-    
-    # Check if required files exist
-    if [ ! -d "bash" ] || [ ! -f "bashrc.example" ]; then
-        print_msg "   ❌ Error: ModularShell files not found!" "$RED"
-        print_msg "   Please run the installer from the cloned modularshell directory" "$YELLOW"
-        exit 1
-    fi
-    
-    # Create config directory
-    mkdir -p "$MODULARSHELL_DIR/functions" "$MODULARSHELL_DIR/libs"
-    # Clean up files removed in newer versions before copying (motd.bash was folded into bashrc.example)
-    rm -f "$MODULARSHELL_DIR/motd.bash"
-    # Copy configuration files (bat.bash is deployed conditionally by install_bat_support)
-    cp -r bash/* "$MODULARSHELL_DIR/"
-    rm -f "$MODULARSHELL_DIR/bat.bash"
-    print_msg "   ✓ Copied configuration files" "$GREEN"
-    if [ -d "../libs" ]; then
-        cp -r ../libs/* "$MODULARSHELL_DIR/libs/"
-        print_msg "   ✓ Copied library files" "$GREEN"
-    else
-        print_msg "   ⚠ Library files not found; skipping" "$YELLOW"
-    fi
-
-    # Install main bashrc
-    cp bashrc.example "$HOME/.bashrc"
-    print_msg "   ✓ Installed .bashrc" "$GREEN"
-
-    # ~/.bashrc.local holds machine-specific settings and API keys: seed it from
-    # the template once, never overwrite it.
-    if [ ! -e "$HOME/.bashrc.local" ] && [ -f bashrc.local.example ]; then
-        cp bashrc.local.example "$HOME/.bashrc.local"
-        print_msg "   ✓ Created ~/.bashrc.local from template" "$GREEN"
-    fi
-}
-
-# Deploy bat.bash to the installed config directory
-_deploy_bat_config() {
-    if [ -f "bash/bat.bash" ]; then
-        cp "bash/bat.bash" "$MODULARSHELL_DIR/bat.bash"
-        print_msg "   ✓ bat config deployed (~/.config/bash/bat.bash)" "$GREEN"
-    else
-        print_msg "   ⚠ bash/bat.bash not found — skipping config deploy" "$YELLOW"
-    fi
-}
-
-# Check for bat/bat-extras and offer to install if missing; deploy bat.bash when present
-install_bat_support() {
-    echo
-    if command_exists bat; then
-        print_msg "   ✓ bat already installed" "$GREEN"
-        _deploy_bat_config
-        return 0
-    fi
-
-    local reply
-    if [[ -t 0 ]]; then
-        read -p "$(echo -e ${YELLOW}Would you like to install bat for syntax-highlighted file viewing? \(y/N\): ${NC})" -n 1 -r reply
-    elif (: </dev/tty) 2>/dev/null; then
-        read -p "$(echo -e ${YELLOW}Would you like to install bat for syntax-highlighted file viewing? \(y/N\): ${NC})" -n 1 -r reply </dev/tty
-    else
-        print_msg "   ℹ Skipping bat install (no terminal available)" "$YELLOW"
-        return
-    fi
-    echo
-
-    [[ ! $reply =~ ^[Yy]$ ]] && { print_msg "   ℹ Skipping bat install" "$YELLOW"; return; }
-
-    local INSTALL_CMD
-    if ! _get_install_cmd; then
-        print_msg "   ⚠ Could not detect package manager — skipping bat install" "$YELLOW"
-        return
-    fi
-
-    print_msg "📦 Installing bat..." "$BLUE"
-    local installed=0
-    if command_exists pacman; then
-        # bat-extras is in the Arch extra repo alongside bat
-        if $INSTALL_CMD bat bat-extras; then
-            print_msg "   ✓ bat + bat-extras installed" "$GREEN"
-            installed=1
-        else
-            print_msg "   ⚠ bat install failed" "$YELLOW"
-        fi
-    else
-        # apt/dnf/zypper: bat-extras not in standard repos
-        if $INSTALL_CMD bat; then
-            print_msg "   ✓ bat installed" "$GREEN"
-            installed=1
-        else
-            print_msg "   ⚠ bat install failed" "$YELLOW"
-        fi
-    fi
-
-    [ "$installed" -eq 1 ] && _deploy_bat_config
+install_files() {
+  msg "🚀 Installing ModularShell..." "$BLUE"
+  run mkdir -p "$MODULARSHELL_DIR/functions" "$MODULARSHELL_DIR/libs"
+  # bat.bash is deployed conditionally by install_bat_support.
+  run cp -R bash/. "$MODULARSHELL_DIR/"
+  run rm -f "$MODULARSHELL_DIR/bat.bash"
+  msg "   ✓ Copied configuration files" "$GREEN"
+  if [[ -d ../libs ]]; then
+    run cp -R ../libs/. "$MODULARSHELL_DIR/libs/"
+    msg "   ✓ Copied library files" "$GREEN"
+  else
+    msg "   ⚠ Library files not found; skipping" "$YELLOW"
+  fi
+  run cp bashrc.example "$HOME/.bashrc"
+  msg "   ✓ Installed .bashrc" "$GREEN"
+  # ~/.bashrc.local holds machine-specific settings and API keys: seed it from
+  # the template once, never overwrite it.
+  if [[ ! -e "$HOME/.bashrc.local" && -f bashrc.local.example ]]; then
+    run cp bashrc.local.example "$HOME/.bashrc.local"
+    msg "   ✓ Created ~/.bashrc.local from template" "$GREEN"
+  fi
 }
 
 install_man_page() {
-    local man_source="man/man7/modularshell.7"
-    local man_dir="$HOME/.local/share/man/man7"
-
-    if [ ! -f "$man_source" ]; then
-        print_msg "   ! Manual page not found: $man_source" "$YELLOW"
-        return
-    fi
-
-    mkdir -p "$man_dir"
-    cp "$man_source" "$man_dir/"
-    print_msg "   Installed manual page (man modularshell)" "$GREEN"
-
-    if command_exists mandb; then
-        mandb -q "$HOME/.local/share/man" >/dev/null 2>&1 || true
-    fi
+  local src=man/man7/modularshell.7 dir="$HOME/.local/share/man/man7"
+  [[ -f "$src" ]] || { msg "   ! Manual page not found: $src" "$YELLOW"; return 0; }
+  run mkdir -p "$dir"
+  run cp "$src" "$dir/"
+  command_exists mandb && { run mandb -q "$HOME/.local/share/man" || true; }
+  msg "   ✓ Installed manual page (man modularshell)" "$GREEN"
 }
 
-# Install optional dependencies
-install_dependencies() {
-    echo
-    # Use /dev/tty to read from terminal even when piped
-    if [[ -t 0 ]]; then
-        # Normal interactive mode
-        read -p "$(echo -e ${YELLOW}Would you like to install recommended tools? [fzf, ripgrep] \(y/N\): ${NC})" -n 1 -r
-    elif (: </dev/tty) 2>/dev/null; then
-        # Piped mode but terminal available
-        read -p "$(echo -e ${YELLOW}Would you like to install recommended tools? [fzf, ripgrep] \(y/N\): ${NC})" -n 1 -r </dev/tty
-    else
-        # No terminal available at all (like in CI/CD)
-        print_msg "   ℹ Skipping optional tools (no terminal available)" "$YELLOW"
-        return
-    fi
-    echo
-    
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        print_msg "📦 Installing recommended tools..." "$BLUE"
-        
-        # Same detection as install_bat_support (apt, dnf, pacman, zypper)
-        local INSTALL_CMD
-        if ! _get_install_cmd; then
-            print_msg "   ⚠ Could not detect package manager" "$YELLOW"
-            return
-        fi
-
-        # Install fzf
-        if ! command_exists fzf; then
-            print_msg "   Installing fzf..." "$BLUE"
-            $INSTALL_CMD fzf
-        else
-            print_msg "   ✓ fzf already installed" "$GREEN"
-        fi
-        
-        # Install ripgrep
-        if ! command_exists rg; then
-            print_msg "   Installing ripgrep..." "$BLUE"
-            $INSTALL_CMD ripgrep
-        else
-            print_msg "   ✓ ripgrep already installed" "$GREEN"
-        fi
-        
-        # Try to install eza (might not be available in all repos)
-        if ! command_exists eza && ! command_exists exa; then
-            print_msg "   Installing eza/exa..." "$BLUE"
-            $INSTALL_CMD eza 2>/dev/null || $INSTALL_CMD exa 2>/dev/null || print_msg "   ⚠ eza/exa not available" "$YELLOW"
-        else
-            print_msg "   ✓ eza/exa already installed" "$GREEN"
-        fi
-    fi
+# Offer fzf, ripgrep and eza; already-installed tools are skipped.
+install_tools() {
+  ask_yn "Install recommended tools? [fzf, ripgrep, eza]" || return 0
+  set_install_cmd || { msg "   ⚠ Could not detect package manager" "$YELLOW"; return 0; }
+  msg "📦 Installing recommended tools..." "$BLUE"
+  command_exists fzf || run "${INSTALL[@]}" fzf
+  command_exists rg || run "${INSTALL[@]}" ripgrep
+  # eza is not in every repo; fall back to exa, and never fail the install over it.
+  if ! command_exists eza && ! command_exists exa; then
+    run "${INSTALL[@]}" eza 2>/dev/null || run "${INSTALL[@]}" exa 2>/dev/null ||
+      msg "   ⚠ eza/exa not available" "$YELLOW"
+  fi
 }
 
-# Main installation
+# bat.bash only makes sense with bat installed: deploy it when bat is present,
+# or after offering to install it.
+install_bat_support() {
+  if ! command_exists bat; then
+    ask_yn "Install bat for syntax-highlighted file viewing?" || return 0
+    set_install_cmd || { msg "   ⚠ Could not detect package manager" "$YELLOW"; return 0; }
+    local pkgs=(bat)
+    # bat-extras is in the Arch extra repo; other distros do not package it.
+    command_exists pacman && pkgs+=(bat-extras)
+    run "${INSTALL[@]}" "${pkgs[@]}" || { msg "   ⚠ bat install failed" "$YELLOW"; return 0; }
+  fi
+  if [[ -f bash/bat.bash ]]; then
+    run cp bash/bat.bash "$MODULARSHELL_DIR/bat.bash"
+    msg "   ✓ bat config deployed (~/.config/bash/bat.bash)" "$GREEN"
+  fi
+}
+
 main() {
-    print_header
-    
-    # Check bash version
-    if [ "${BASH_VERSION%%.*}" -lt 4 ]; then
-        print_msg "⚠ Warning: Bash version 4+ recommended (you have $BASH_VERSION)" "$YELLOW"
-    fi
-    
-    # Skip confirmation if called with --yes flag or from another installer
-    if [[ "$1" != "--yes" ]] && [[ -z "$SKIP_CONFIRMATION" ]]; then
-        # Confirm installation
-        echo "This will install ModularShell to $MODULARSHELL_DIR"
-        echo "Your existing ~/.config/bash and ~/.bashrc will be moved to a timestamped backup folder."
-        echo
-        read -p "$(echo -e ${YELLOW}Continue with installation? \(y/N\): ${NC})" -n 1 -r
-        echo
-        
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            print_msg "Installation cancelled" "$RED"
-            exit 1
-        fi
-    fi
-    
-    # Run installation steps
-    check_sources
-    backup_existing
-    install_modularshell
-    install_man_page
-    install_dependencies
-    install_bat_support
-    
-    # Success message
-    echo
-    print_msg "✨ ModularShell installed successfully!" "$GREEN"
-    echo
-    print_msg "To get started:" "$BLUE"
-    print_msg "  1. Reload your shell: source ~/.bashrc" "$NC"
-    print_msg "  2. Check the README for full documentation" "$NC"
-    echo
-    print_msg "Enjoy your ModularShell experience!" "$YELLOW"
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --yes | -y | --assume-yes) ASSUME_YES=1 ;;
+      --no-confirm) NO_CONFIRM=1 ;;
+      --dry-run) DRY_RUN=1 ;;
+      -h | --help) sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      *) msg "Unknown option: $arg" "$RED"; exit 2 ;;
+    esac
+  done
+
+  msg "✨ ModularShell Installer" "$YELLOW"
+  ((${BASH_VERSION%%.*} >= 4)) || msg "⚠ Bash 4+ recommended (you have $BASH_VERSION)" "$YELLOW"
+
+  if ! ((ASSUME_YES || NO_CONFIRM)); then
+    echo "This will install ModularShell to $MODULARSHELL_DIR"
+    echo "Your existing ~/.config/bash and ~/.bashrc will be moved to a timestamped backup folder."
+    ask_yn "Continue with installation?" || { msg "Installation cancelled" "$RED"; exit 1; }
+  fi
+
+  check_sources
+  backup_existing
+  install_files
+  install_man_page
+  install_tools
+  install_bat_support
+
+  echo
+  if ((DRY_RUN)); then
+    msg "Dry run complete; nothing was changed." "$YELLOW"
+  else
+    msg "✨ ModularShell installed successfully!" "$GREEN"
+    msg "Reload your shell with: source ~/.bashrc" "$BLUE"
+  fi
 }
 
-# Run main function
 main "$@"

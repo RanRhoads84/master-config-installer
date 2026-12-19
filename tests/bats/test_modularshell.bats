@@ -11,10 +11,10 @@ setup() {
   export NO_COLOR=1
 }
 
-# The installer reads its source files relatively, so it must run from modularshell/.
 # setsid drops the controlling terminal, the situation (CI, ssh -T) that used to
 # crash the optional-tools prompt: /dev/tty exists but cannot be opened.
-install_ms() { cd "$REPO_DIR/modularshell" && run setsid -w ./install.sh --yes </dev/null; }
+# It also cds to its own directory, so it works from anywhere.
+install_ms() { run setsid -w "$REPO_DIR/modularshell/install.sh" --yes </dev/null; }
 
 @test "install --yes with no terminal completes instead of dying at the prompts" {
   install_ms
@@ -97,28 +97,10 @@ install_ms() { cd "$REPO_DIR/modularshell" && run setsid -w ./install.sh --yes <
   echo '# mine' >"$HOME/.bashrc"
   work="$BATS_TEST_TMPDIR/empty" && mkdir -p "$work"
   cp "$REPO_DIR/modularshell/install.sh" "$work/"
-  cd "$work" && run setsid -w ./install.sh --yes </dev/null
+  run setsid -w "$work/install.sh" --yes </dev/null
   [ "$status" -eq 1 ]
   [ "$(cat "$HOME/.bashrc")" = '# mine' ]
   [ -z "$(ls -d "$HOME"/.config/bash.backup.* 2>/dev/null)" ]
-}
-
-@test "main-installer step moves ~/.bashrc and ~/.config/bash into one backup folder" {
-  mkdir -p "$HOME/.config/bash"
-  echo old >"$HOME/.config/bash/mine.bash"
-  echo '# home' >"$HOME/.bashrc"
-  run bash -c "
-    _REPO_ROOT='$REPO_DIR'
-    log() { :; }
-    run_cmd() { bash -c \"\$*\"; }
-    source '$REPO_DIR/functions/modularshell.sh'
-    _ms_check_sources && _ms_backup_existing && _ms_install_files"
-  [ "$status" -eq 0 ]
-  bak=("$HOME"/.config/bash.backup.*)
-  [ "${#bak[@]}" -eq 1 ]
-  [ "$(cat "${bak[0]}/.bashrc.home")" = '# home' ]
-  [ "$(cat "${bak[0]}/mine.bash")" = old ]
-  [ -f "$HOME/.bashrc" ] && [ -f "$HOME/.config/bash/aliases.bash" ]
 }
 
 @test "install never ships real secrets" {
@@ -127,32 +109,63 @@ install_ms() { cd "$REPO_DIR/modularshell" && run setsid -w ./install.sh --yes <
 }
 
 # ---------------------------------------------------------------------------
-# functions/modularshell.sh (the main installer's copy of the same step)
+# functions/modularshell.sh: thin wrapper over the same installer
 # ---------------------------------------------------------------------------
 
-@test "main-installer step installs .bashrc and seeds .bashrc.local (was a failing 3-arg cp)" {
+# Source the wrapper with the main installer's globals stubbed; RUN_LOG records
+# every command it would run.
+wrapper() {
   run bash -c "
-    _REPO_ROOT='$REPO_DIR'
+    _REPO_ROOT='$REPO_DIR' ASSUME_YES=$1 DRY_RUN=${2:-0} PM_INSTALL_CMD='sudo apt install -y'
     log() { :; }
-    run_cmd() { bash -c \"\$*\"; }
+    run_cmd() { echo \"\$*\" >>'$BATS_TEST_TMPDIR/run.log'; [ \$DRY_RUN -eq 1 ] || setsid -w bash -c \"\$*\" </dev/null; }
     source '$REPO_DIR/functions/modularshell.sh'
-    _ms_install_files"
-  [ "$status" -eq 0 ]
-  [ -f "$HOME/.bashrc" ]
-  [ -f "$HOME/.bashrc.local" ]
-  [ -f "$HOME/.config/bash/functions/user.bash" ]
+    do_modularshell </dev/null"
 }
 
-@test "main-installer step does not overwrite an existing ~/.bashrc.local" {
-  echo 'export KEEP=1' >"$HOME/.bashrc.local"
-  run bash -c "
-    _REPO_ROOT='$REPO_DIR'
-    log() { :; }
-    run_cmd() { bash -c \"\$*\"; }
-    source '$REPO_DIR/functions/modularshell.sh'
-    _ms_install_files"
+@test "wrapper with --yes runs the one installer non-interactively and installs everything" {
+  wrapper 1
   [ "$status" -eq 0 ]
-  [ "$(cat "$HOME/.bashrc.local")" = 'export KEEP=1' ]
+  grep -q "install.sh' --yes" "$BATS_TEST_TMPDIR/run.log"
+  grep -q "MODULARSHELL_INSTALL_CMD='sudo apt install -y'" "$BATS_TEST_TMPDIR/run.log"
+  [ -f "$HOME/.bashrc" ] && [ -f "$HOME/.bashrc.local" ] && [ -f "$HOME/.config/bash/functions/user.bash" ]
+}
+
+@test "wrapper dry-run changes nothing" {
+  wrapper 1 1
+  [ "$status" -eq 0 ]
+  [ -z "$(ls -A "$HOME")" ]
+}
+
+@test "wrapper installs the same files as running the installer directly" {
+  wrapper 1
+  a="$(cd "$HOME" && find . -type f | sort)"
+  rm -rf "$HOME" && mkdir -p "$HOME"
+  install_ms
+  b="$(cd "$HOME" && find . -type f | sort)"
+  [ -n "$a" ] && [ "$a" = "$b" ]
+}
+
+@test "installer --dry-run prints the plan and changes nothing" {
+  echo '# mine' >"$HOME/.bashrc"
+  run "$REPO_DIR/modularshell/install.sh" --yes --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"dry-run"* ]]
+  [[ "$output" == *"Dry run complete"* ]]
+  [ "$(cat "$HOME/.bashrc")" = '# mine' ]
+  [ ! -e "$HOME/.config/bash" ]
+}
+
+@test "installer rejects unknown options" {
+  run "$REPO_DIR/modularshell/install.sh" --nope
+  [ "$status" -eq 2 ]
+}
+
+@test "installer without --yes and without a terminal cancels instead of installing" {
+  run setsid -w "$REPO_DIR/modularshell/install.sh" </dev/null
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cancelled"* ]]
+  [ ! -e "$HOME/.bashrc" ]
 }
 
 # ---------------------------------------------------------------------------
