@@ -41,6 +41,8 @@ On Arch, the helper is auto-detected. Force a specific one with `AUR_HELPER=paru
 
 If no helper is installed, AUR-only packages are skipped, and the first row of the main menu is **AUR Helper (yay/paru)** whenever pacman is detected (hidden with `--no-aur`). Pick it, then choose yay or paru; "Install all" does this first. It installs `git` and `base-devel`, clones `yay-bin` / `paru-bin` from aur.archlinux.org into `~/.cache/modularconfig/aur/`, and builds it with `makepkg -si`. The build needs sudo and a normal (non-root) user.
 
+**As root there is no AUR helper:** yay, paru and `makepkg` refuse to run as root, so the installer stays on plain `pacman` (official repos only), skips AUR-only packages, and hides the AUR Helper row. Run it as a normal user to use AUR packages. This is what you hit in a root-only container.
+
 On pacman the installer runs one `pacman -Syu` per run, then installs each group with `-S --needed`.
 
 ## Package name mapping

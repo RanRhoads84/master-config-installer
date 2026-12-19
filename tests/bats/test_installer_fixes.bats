@@ -256,3 +256,35 @@ menu_apt() {
   [[ "$output" == *"zz-ghost"* ]]
   [[ "$output" == *"Press Enter to return to the menu"* ]]
 }
+
+# as_root: pretend to be uid 0 (the tests never really are).
+as_root() {
+  printf '#!/bin/sh\nif [ "$1" = -u ]; then echo 0; else exec /usr/bin/id "$@"; fi\n' >"$STUBS/id"
+  chmod +x "$STUBS/id"
+}
+have_yay() { printf '#!/bin/sh\nexit 0\n' >"$STUBS/yay"; chmod +x "$STUBS/yay"; }
+
+@test "pacman as root: yay is not used (it refuses to run as root); plain pacman is" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  have_yay; as_root
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm pacman --groups T
+  [ "$status" -eq 0 ]
+  grep -q 'DRY-RUN: sudo pacman -S --needed --noconfirm zz-1' "$LOG"
+  ! grep -q 'yay -S' "$LOG"
+  grep -q 'Running as root: yay/paru refuse to run as root' "$LOG"
+}
+
+@test "pacman as a normal user: an installed yay is still used" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  have_yay
+  IGNORE_PKG_DB=1 csi --dry-run --yes --pm pacman --groups T
+  grep -q 'DRY-RUN: yay -S --needed --noconfirm zz-1' "$LOG"
+}
+
+@test "pacman as root: the menu does not offer an AUR helper it cannot build" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  as_root
+  cd "$REPO_DIR"
+  run bash -c "echo 0 | AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
+  [[ "$output" != *"AUR Helper (yay/paru)"* ]]
+}

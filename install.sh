@@ -268,7 +268,9 @@ fi
 if apply_aur_helper "$PM"; then
   [ -n "$AUR_HELPER" ] && log "AUR helper detected: $AUR_HELPER"
 elif [ "$PM" = "pacman" ] && [ "$USE_AUR" -eq 1 ]; then
-  if [ -n "$AUR_HELPER_OVERRIDE" ]; then
+  if [ "$(id -u)" -eq 0 ]; then
+    log "Running as root: yay/paru refuse to run as root, so only official repo packages will install and AUR packages are skipped. Run as a normal user to use an AUR helper."
+  elif [ -n "$AUR_HELPER_OVERRIDE" ]; then
     log "AUR helper override '$AUR_HELPER_OVERRIDE' not found; AUR packages will be skipped"
   else
     log "No AUR helper (yay/paru) found; AUR packages will be skipped. Pick 'AUR Helper' on the first menu page to install one."
@@ -278,7 +280,7 @@ fi
 # The front page of the menu offers an AUR helper whenever pacman is the package
 # manager (and AUR use is not disabled).
 AUR_MENU=0
-if [ "$PM" = "pacman" ] && [ "${USE_AUR:-1}" -eq 1 ]; then
+if [ "$PM" = "pacman" ] && [ "${USE_AUR:-1}" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
   AUR_MENU=1
 fi
 

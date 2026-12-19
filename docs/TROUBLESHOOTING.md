@@ -22,6 +22,10 @@ What to do:
 - If the name differs by distro, add a line to `map_name` in `install.sh`.
 - AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper with the first row of the main menu, **AUR Helper (yay/paru)**.
 
+## "Avoid running yay as root/sudo"
+
+yay and paru refuse to run as root (so does `makepkg`). Run `./install.sh` as your normal user: it calls `sudo` itself where needed. If you are in a container that only has root, create a user first (`useradd -m -G wheel builder`, give it passwordless sudo, run the installer as `builder`). Run as root, the installer now uses plain `pacman` and skips AUR-only packages.
+
 ## An install step failed
 
 The installer exits 5 and the summary lists the failed packages. The package manager's error text is in the log, as timestamped lines starting with `|`:

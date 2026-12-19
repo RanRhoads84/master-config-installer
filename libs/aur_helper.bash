@@ -73,6 +73,11 @@ apply_aur_helper() {
   if [ "$pm" != "pacman" ] || [ "${USE_AUR:-1}" -ne 1 ]; then
     return 0
   fi
+  # yay, paru and makepkg all refuse to run as root, so as root there is no
+  # usable helper: stay on plain pacman (official repos) instead of failing.
+  if [ "$(id -u)" -eq 0 ]; then
+    return 1
+  fi
   if AUR_HELPER=$(detect_aur_helper); then
     # AUR helpers wrap pacman and pull from official repos + AUR. They manage
     # privilege escalation internally and refuse to run as root, so omit sudo.
