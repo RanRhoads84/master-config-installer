@@ -86,6 +86,11 @@ run_cmd() {
   bash -c "$cmd"
 }
 
+# last_log_error: the newest captured stderr line (see run_logged), for the menu.
+last_log_error() {
+  grep -E '^[0-9T:Z-]+ +\| ' "$LOGFILE" 2>/dev/null | tail -n 1 | sed -E 's/^[^|]*\| //'
+}
+
 # run_logged: like run_cmd for package-manager commands, but stderr is also copied
 # into the log (one timestamped line each) so a failure keeps its reason.
 # stdout and stdin stay on the terminal for prompts and progress bars.
@@ -476,6 +481,7 @@ install_package_batch() {
     log "Failed to install: ${avail[0]}"
     (( _PKG_FAILED++ )) || true
     _PKG_FAILED_NAMES+=("${avail[0]}")
+    _PKG_FAILED_WHY+=("$(last_log_error)")
   else
     # apt, pacman and dnf abort the whole transaction over one bad package, so
     # retry one at a time: the rest still install and the culprit is named.
@@ -487,6 +493,7 @@ install_package_batch() {
         log "Failed to install: $pkg"
         (( _PKG_FAILED++ )) || true
         _PKG_FAILED_NAMES+=("$pkg")
+        _PKG_FAILED_WHY+=("$(last_log_error)")
       fi
     done
   fi
@@ -688,6 +695,38 @@ process_group_selection() {
   SUBMENU_SELECTIONS=()
 }
 
+# menu_report <failed> <unavailable> <failed names> <summary items>: counts from
+# before a menu action. If the action failed or skipped anything, say so and wait;
+# otherwise the menu's next redraw would clear the message before it is read.
+menu_report() {
+  local f_before="$1" u_before="$2" n_before="$3" i_before="$4"
+  local f_now u_now i item label status detail
+  f_now=$(install_failure_count)
+  u_now=$_PKG_UNAVAILABLE
+  (( f_now > f_before || u_now > u_before )) || return 0
+  echo
+  if (( f_now > f_before )); then
+    echo -e "  ${BOLD}${BRIGHT_RED}✘ $(( f_now - f_before )) failed${NC}"
+    for (( i = n_before; i < ${#_PKG_FAILED_NAMES[@]}; i++ )); do
+      echo -e "    ${RED}✘${NC} ${_PKG_FAILED_NAMES[$i]}${_PKG_FAILED_WHY[$i]:+  ${DIM}${_PKG_FAILED_WHY[$i]}${NC}}"
+    done
+    for (( i = i_before; i < ${#_SUMMARY_ITEMS[@]}; i++ )); do
+      IFS='|' read -r label status detail <<< "${_SUMMARY_ITEMS[$i]}"
+      [ "$status" = "failed" ] && echo -e "    ${RED}✘${NC} $label${detail:+  ${DIM}($detail)${NC}}"
+    done
+    echo -e "  ${DIM}Reason and full output: $LOGFILE (lines marked |)${NC}"
+  fi
+  if (( u_now > u_before )); then
+    echo -e "  ${YELLOW}$(( u_now - u_before )) not available in the repos (skipped):${NC}"
+    for (( i = u_before; i < ${#_PKG_UNAVAILABLE_NAMES[@]}; i++ )); do
+      echo -e "    ${DIM}—${NC} ${_PKG_UNAVAILABLE_NAMES[$i]}"
+    done
+  fi
+  echo
+  printf "  Press Enter to return to the menu... "
+  read -r _ || true
+}
+
 if [ -n "$AUR_HELPER" ]; then
   echo "Package manager: $PM (with AUR via $AUR_HELPER)"
 else
@@ -821,6 +860,10 @@ else
       continue
     fi
     action="${actions[$sel_index]}"
+    _mr_f=$(install_failure_count)
+    _mr_u=$_PKG_UNAVAILABLE
+    _mr_n=${#_PKG_FAILED_NAMES[@]}
+    _mr_i=${#_SUMMARY_ITEMS[@]}
     case "$action" in
       aur)
         do_aur_helper
@@ -846,6 +889,7 @@ else
         break
         ;;
     esac
+    menu_report "$_mr_f" "$_mr_u" "$_mr_n" "$_mr_i"
   done
 fi
 

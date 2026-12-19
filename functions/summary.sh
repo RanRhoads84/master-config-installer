@@ -12,6 +12,7 @@ declare -i _PKG_UNAVAILABLE=0
 declare -i _PKG_FAILED=0
 declare -a _PKG_UNAVAILABLE_NAMES=()
 declare -a _PKG_FAILED_NAMES=()
+declare -a _PKG_FAILED_WHY=()   # parallel to _PKG_FAILED_NAMES: last error line, may be empty
 
 # _summary_record <label> <status> [detail]
 #   status: installed | skipped | already_installed | failed

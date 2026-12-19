@@ -55,6 +55,8 @@ Environment variables:
    pick individual packages.
 5. "Install all groups and run setup" installs every package group and all setup
    modules, then exits.
+In the menu, a failed or unavailable package is reported right after the install (with the package manager's last error line) and the menu waits for Enter before redrawing. A clean install does not pause.
+
 6. After the menu, prints a colored install summary: per-module status rows, an
    aggregate Packages row (N installed, N already installed, N failed), a totals line,
    the names of any packages that failed, and an opt-in prompt to list unavailable

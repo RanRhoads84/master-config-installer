@@ -210,3 +210,49 @@ menu() {
   IGNORE_PKG_DB=1 csi --dry-run --yes --pm apt --groups U
   ! grep 'DRY-RUN: sudo apt install' "$LOG" | tail -1 | grep -Eq ' bat( |$)'
 }
+
+# menu_apt <stdin>: drive the real (non-dry-run) menu on apt with the stubs.
+menu_apt() {
+  cd "$REPO_DIR"
+  run bash -c "printf '$1' | TERM=dumb ./install.sh --pm apt --log '$LOG'"
+}
+
+@test "menu: a failed package is reported at once, with the reason, and waits for Enter" {
+  printf '# T\nzz-a\nzz-bad\n' >"$PKG_LIST"
+  printf 'zz-a\nzz-bad\n' >"$KNOWN"
+  # group 1, install all, Enter at the pause, then quit
+  menu_apt '1\nall\n\n0\n'
+  [[ "$output" == *"1 failed"* ]]
+  [[ "$output" == *"zz-bad"*"has no installation candidate"* ]]
+  [[ "$output" == *"Press Enter to return to the menu"* ]]
+  # the report comes before the menu is drawn again
+  report_line=$(printf '%s\n' "$output" | grep -n 'Press Enter to return' | head -1 | cut -d: -f1)
+  redraw_line=$(printf '%s\n' "$output" | grep -n 'ModularConfig Suite Installer' | sed -n 2p | cut -d: -f1)
+  # piped input echoes no newline, so the prompt and the redrawn header can share a line
+  [ "$report_line" -le "$redraw_line" ]
+}
+
+@test "menu: the pause really waits (the next input line is consumed by it)" {
+  printf '# T\nzz-bad\n' >"$PKG_LIST"
+  echo zz-bad >"$KNOWN"
+  # No Enter line: the "0" is eaten by the pause, so the menu sees EOF, not "quit".
+  menu_apt '1\nall\n0\n'
+  [[ "$output" == *"Input stream ended; exiting menu"* || "$output" == *"Input stream ended"* ]]
+}
+
+@test "menu: a clean install does not stop" {
+  printf '# T\nzz-a\n' >"$PKG_LIST"
+  echo zz-a >"$KNOWN"
+  menu_apt '1\nall\n0\n'
+  [[ "$output" != *"Press Enter to return"* ]]
+  [[ "$output" != *"failed"* || "$output" == *"0 failed"* ]]
+}
+
+@test "menu: an unavailable package is reported too" {
+  printf '# T\nzz-a\nzz-ghost\n' >"$PKG_LIST"
+  echo zz-a >"$KNOWN"
+  menu_apt '1\nall\n\n0\n'
+  [[ "$output" == *"not available in the repos"* ]]
+  [[ "$output" == *"zz-ghost"* ]]
+  [[ "$output" == *"Press Enter to return to the menu"* ]]
+}
