@@ -10,19 +10,17 @@
 # export HF_TOKEN=""
 
 ###### PATH additions ######
+# path_prepend / path_append come from ~/.bashrc; they skip missing directories
+# and do not add a directory twice when you reload with `source ~/.bashrc`.
 
-# Bun
-export PATH="$HOME/.cache/.bun/bin:$PATH"
-# Rust: binaries installed with `cargo install`
-export PATH="$HOME/.cargo/bin:$PATH"
-# Go: the go toolchain (go, gofmt) from the official tarball install
-export PATH="/usr/local/go/bin:$PATH"
-# User-local programs (pipx, uv tool installs, and other per-user installers)
-export PATH="$HOME/.local/bin:$PATH"
-# Your personal scripts
-export PATH="$HOME/scripts:$PATH"
+path_prepend \
+    "$HOME/.cache/.bun/bin" \
+    "$HOME/.cargo/bin" \
+    /usr/local/go/bin \
+    "$HOME/.local/bin" \
+    "$HOME/scripts"
 # Neovim tarball install
-# export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
+# path_append /opt/nvim-linux-x86_64/bin
 
 ###### MISC. Environment Variables ######
 

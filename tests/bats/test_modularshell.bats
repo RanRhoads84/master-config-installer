@@ -112,3 +112,41 @@ install_ms() { cd "$REPO_DIR/modularshell" && run setsid -w ./install.sh --yes <
   [[ "$stripped" != *$'\e'* ]]
   [[ "$stripped" != *'\e['* ]]
 }
+
+# ---------------------------------------------------------------------------
+# Re-sourcing: PATH and PROMPT_COMMAND must not grow on every reload
+# ---------------------------------------------------------------------------
+
+# Run a snippet in an interactive shell that has loaded the installed .bashrc.
+ishell() { run env HOME="$HOME" TERM=xterm-256color bash -i -c "$1" </dev/null; }
+clean() { printf '%s\n' "$output" | grep -v 'terminal process group\|no job control'; }
+
+@test "path_prepend adds a directory once, skips duplicates and missing directories" {
+  install_ms
+  mkdir -p "$HOME/aa" "$HOME/bb"
+  ishell 'path_prepend "$HOME/aa"; path_prepend "$HOME/aa" "$HOME/bb" "$HOME/nope"; printf "%s\n" "${PATH%%:*}" "$(tr : "\n" <<<"$PATH" | grep -cx "$HOME/aa")" "$(tr : "\n" <<<"$PATH" | grep -cx "$HOME/nope")"'
+  [ "$(clean | tail -3 | sed -n 1p)" = "$HOME/bb" ]
+  [ "$(clean | tail -3 | sed -n 2p)" = "1" ]
+  [ "$(clean | tail -3 | sed -n 3p)" = "0" ]
+}
+
+@test "path_append puts new directories last and is idempotent" {
+  install_ms
+  mkdir -p "$HOME/cc"
+  ishell 'path_append "$HOME/cc"; path_append "$HOME/cc"; printf "%s\n" "${PATH##*:}" "$(tr : "\n" <<<"$PATH" | grep -cx "$HOME/cc")"'
+  [ "$(clean | tail -2 | sed -n 1p)" = "$HOME/cc" ]
+  [ "$(clean | tail -2 | sed -n 2p)" = "1" ]
+}
+
+@test "reloading ~/.bashrc does not duplicate PATH entries from the seeded .bashrc.local" {
+  install_ms
+  mkdir -p "$HOME/.cargo/bin"
+  ishell 'source ~/.bashrc >/dev/null 2>&1; source ~/.bashrc >/dev/null 2>&1; tr : "\n" <<<"$PATH" | grep -cx "$HOME/.cargo/bin"'
+  [ "$(clean | tail -1)" = "1" ]
+}
+
+@test "reloading ~/.bashrc keeps one history-sync hook in PROMPT_COMMAND" {
+  install_ms
+  ishell 'source ~/.bashrc >/dev/null 2>&1; source ~/.bashrc >/dev/null 2>&1; grep -o "history -a" <<<"$PROMPT_COMMAND" | wc -l'
+  [ "$(clean | tail -1)" = "1" ]
+}

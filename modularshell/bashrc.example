@@ -32,11 +32,38 @@ export HISTIGNORE="ls:ll:cd:pwd:exit:clear:history"
 export HISTTIMEFORMAT="%F %T "
 
 # Immediately write history
-export PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
+# Guarded so `source ~/.bashrc` (reload-bash) does not stack another copy that
+# then runs before every prompt.
+_history_sync="history -a; history -c; history -r"
+[[ "${PROMPT_COMMAND:-}" == *"$_history_sync"* ]] ||
+    PROMPT_COMMAND="$_history_sync${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+unset _history_sync
+export PROMPT_COMMAND
 
 # ============================================================================
 # ENVIRONMENT VARIABLES
 # ============================================================================
+
+# PATH helpers, safe to call again when the shell config is re-sourced.
+# Use these in ~/.bashrc.local instead of `export PATH="dir:$PATH"`, which adds
+# the directory again on every reload. Directories that do not exist are
+# skipped, and one already in PATH keeps its current position.
+path_prepend() {
+    local d
+    for d in "$@"; do
+        [[ -d "$d" ]] || continue
+        case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH" ;; esac
+    done
+    export PATH
+}
+path_append() {
+    local d
+    for d in "$@"; do
+        [[ -d "$d" ]] || continue
+        case ":$PATH:" in *":$d:"*) ;; *) PATH="$PATH:$d" ;; esac
+    done
+    export PATH
+}
 
 # Default editors
 export EDITOR=$(command -v vim)
