@@ -174,3 +174,27 @@ No medium-priority items currently queued.
 - **Docs**: rewrote `modularshell/README.md` and `DOCUMENTATION.md`, updated the man page, MODULES.md and TROUBLESHOOTING.md.
 - **Tests**: `test_modularshell.bats`, `test_text_mods.bats`, `test_user_functions.bats`, `test_system_functions.bats`.
 - **Left alone on purpose**: the `ls | less` aliases.
+
+## Earlier Completed Work (merged from TODO.md)
+- Full install on real hardware: validated man pages, menu flow, sudo operations, and network installs.
+- temp/ triage: deleted superseded git-setup.sh and broken test-vscode-setup.sh.
+- Post-menu integration: npm, cargo, vim-config, theming, flatpak, vscode, modularshell, git-config are now selectable menu items under "Setup & Configuration" instead of running unconditionally.
+- Menu performance overhaul: cached group counts eliminate per-render subprocess forks; render cost is now zero.
+- Menu visuals: ANSI colors, clear on render, unicode box-drawing table, color-coded columns.
+- --dry-run fix: no longer forces --yes; flags are independent.
+- Install summary: aggregate "Packages" row with totals; unavailable packages shown on request.
+- shellcheck -x clean: fixed SC2004 warnings and stale shellcheck source= paths.
+- Dry-run matrix: `tests/scripts/test_dry_all_pm.sh` ran clean with logs in `tests/test_dry_results/`.
+- Theming assets install: Wired `theming/install_fonts-wallpapers.sh` into `install.sh`.
+- Input validation: Hardened submenu parsing (whitespace, duplicates, and aliases).
+- Library consolidation: Standardized helper sourcing via `script_dir` and `libs/`.
+- Optional package lists: Added `packages/npm.txt` and `packages/cargo.txt` templates.
+- Menu navigation: Added explicit `back/all` hints and `q/quit/exit` main-menu alias.
+- Package list maintenance: Sorted `packages/pkg-list.txt` within groups.
+- Optional package list docs: Updated installer docs to mention npm/cargo lists.
+- Full install attempt: Ran `./install.sh --yes` in sandbox; blocked by sudo/no-new-privileges, home write permissions, and network restrictions.
+- Documentation refresh: Updated README, INSTALLER, AGENTS_GUIDE, and module docs to reflect current CSI layout.
+
+## Cleanup (December 18, 2026)
+- Removed `system/` (Bluetooth, LightDM and printer installers): unused, nothing called them.
+- Merged `TODO.md` into this log; the open items live under **Next Steps** above.

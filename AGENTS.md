@@ -17,7 +17,7 @@ Work from the repo root. The primary touchpoints are:
 - `install.sh` — unified installer and main entry point.
 - `packages/` — package lists (especially `packages/pkg-list.txt`).
 - `libs/` — shared Bash helpers.
-- Module directories (examples): `modularshell/`, `theming/`, `setup/`, `system/`, `vim-config/`.
+- Module directories (examples): `modularshell/`, `theming/`, `setup/`, `vim-config/`.
 - `tests/scripts/` — dry-run harnesses; `tests/test_dry_results/` stores logs.
 
 ---

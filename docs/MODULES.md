@@ -25,9 +25,6 @@ These are standalone directories with their own installers and/or docs:
   - Installer: `theming/install_fonts-wallpapers.sh`
   - Assets: `theming/Wallpapers/`
 
-- `system/` — service support helpers
-  - Examples: Bluetooth, LightDM, printer support
-
 - `setup/` — optional tooling helpers
   - Example: `setup/optional_tools.sh`
 

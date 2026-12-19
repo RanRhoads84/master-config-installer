@@ -105,10 +105,6 @@ Modules with README files include usage notes, dependencies, and configuration t
 
 - Utility installers and the `optional_tools.sh` menu. The optional tools menu can fetch and run external helper installers when requested.
 
-### `/system`
-
-- Scripts for service support: Bluetooth, LightDM, and printer drivers.
-
 ### `/theming`
 
 - Fonts + wallpaper setup plus the `Wallpapers/` asset library.
