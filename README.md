@@ -31,7 +31,7 @@ Quick examples:
 ./install.sh --groups "Shell Tools" --yes
 ```
 
-The menu has two sections: **Package groups** (11 groups, each showing installed vs. not-installed counts) and **Setup & Configuration** (8 modules: npm, Cargo, Vim Config, Theming Assets, Flatpak, VS Code, ModularShell, Git Config). Selecting a package group opens a submenu to install individual packages or the whole group. Selecting a setup module runs it immediately. "Install all groups and run setup" processes everything and exits. Use `--dry-run` first to preview commands without making changes.
+The menu opens with **ModularShell** (1), **Vim Config** (2) and, on pacman, **AUR Helper (yay/paru)** (3), followed by the **Package groups** (11 groups, each showing installed vs. not-installed counts) and **Setup & Configuration** (6 more modules: npm, Cargo, Theming Assets, Flatpak, VS Code, Git Config). Selecting a package group opens a submenu to install individual packages or the whole group. Selecting a setup module runs it immediately. "Install all groups and run setup" processes everything and exits. Use `--dry-run` first to preview commands without making changes.
 
 The installer includes an optional vim configuration setup that installs dependencies and applies the curated vimrc from `vim-config/`.
 
@@ -71,7 +71,7 @@ The installer uses a consolidated package list (`packages/pkg-list.txt`) organiz
 - System Tools
 - Virtualization
 
-Package names are automatically mapped for different distributions (e.g., `fd-find` on Debian/Ubuntu, `pkgconf` on Arch). On Arch, the first menu row, **AUR Helper (yay/paru)**, installs an AUR helper.
+Package names are automatically mapped for different distributions (e.g., `fd-find` on Debian/Ubuntu, `pkgconf` on Arch). On Arch, the third menu row, **AUR Helper (yay/paru)**, installs an AUR helper.
 
 Notes:
 - Use `--log <file>` to change the logfile location (defaults to `<repo>/modularconfig-install.log`).

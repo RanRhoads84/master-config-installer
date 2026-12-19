@@ -721,6 +721,14 @@ process_group_selection() {
 # menu_report <failed> <unavailable> <failed names> <summary items>: counts from
 # before a menu action. If the action failed or skipped anything, say so and wait;
 # otherwise the menu's next redraw would clear the message before it is read.
+# menu_module_row <number> <name>: a menu row for a setup module (no counts).
+# The "─" placeholders sit in the format string, not in a %9s/%13s argument:
+# printf pads by bytes, and a 3-byte "─" left those cells two columns short.
+menu_module_row() {
+  printf "  ${DIM}${CYAN}│${NC} %2d ${DIM}${CYAN}│${NC} %-28s ${DIM}${CYAN}│${NC} ${DIM}%8s─${NC} ${DIM}${CYAN}│${NC} ${DIM}%12s─${NC} ${DIM}${CYAN}│${NC}\n" \
+    "$1" "$2" "" ""
+}
+
 menu_report() {
   local f_before="$1" u_before="$2" n_before="$3" i_before="$4"
   local f_now u_now i item label status detail
@@ -786,6 +794,7 @@ else
   _build_group_counts
   while true; do
     clear
+    TOP_MODULES=()
     if [ -n "$AUR_HELPER" ]; then
       echo -e "${BOLD}${BRIGHT_CYAN}  ModularConfig Suite Installer${NC}  ${DIM}[${PM} + ${AUR_HELPER}]${NC}"
     else
@@ -798,6 +807,17 @@ else
     echo -e "  ${DIM}${CYAN}├────┼──────────────────────────────┼───────────┼───────────────┤${NC}"
 
     actions=()
+    # Front page order: ModularShell, Vim Config, the AUR helper, then the groups.
+    # The other modules stay under Setup & Configuration.
+    for _top in "ModularShell" "Vim Config"; do
+      for mi in "${!MODULE_NAMES[@]}"; do
+        [ "${MODULE_NAMES[$mi]}" = "$_top" ] && TOP_MODULES+=("$mi")
+      done
+    done
+    for mi in "${TOP_MODULES[@]}"; do
+      actions+=("module:$mi")
+      menu_module_row "${#actions[@]}" "${MODULE_NAMES[$mi]}"
+    done
     if [ "$AUR_MENU" -eq 1 ]; then
       actions+=("aur")
       if [ -n "$AUR_HELPER" ]; then
@@ -836,12 +856,9 @@ else
     echo -e "  ${DIM}${CYAN}├────┬──────────────────────────────┬───────────┬───────────────┤${NC}"
 
     for mi in "${!MODULE_NAMES[@]}"; do
+      [[ " $(words "${TOP_MODULES[@]}") " == *" $mi "* ]] && continue
       actions+=("module:$mi")
-      num=${#actions[@]}
-      printf "  ${DIM}${CYAN}│${NC} %2d ${DIM}${CYAN}│${NC} %-28s ${DIM}${CYAN}│${NC} ${DIM}%8s─${NC} ${DIM}${CYAN}│${NC} ${DIM}%12s─${NC} ${DIM}${CYAN}│${NC}\n" \
-        "$num" "${MODULE_NAMES[$mi]}" "" ""
-    # The "─" placeholders sit in the format string, not in a %9s/%13s argument:
-    # printf pads by bytes, and a 3-byte "─" left those cells two columns short.
+      menu_module_row "${#actions[@]}" "${MODULE_NAMES[$mi]}"
     done
 
     all_idx=$(( ${#actions[@]} + 1 ))

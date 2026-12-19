@@ -47,8 +47,9 @@ Environment variables:
    System Tools, Virtualization) — each row shows how many packages in the group are
    already installed vs. not yet installed.
 
-   **Setup & Configuration** (8 modules: npm, Cargo, Vim Config, Theming Assets,
-   Flatpak, VS Code, ModularShell, Git Config) — selecting a module runs its
+   The first rows are **ModularShell**, **Vim Config** and (pacman only)
+   **AUR Helper (yay/paru)**. **Setup & Configuration** holds the other 6 modules: npm, Cargo,
+   Theming Assets, Flatpak, VS Code, Git Config — selecting a module runs its
    handler from `functions/` immediately and returns to the menu.
 
 4. Selecting a package group opens a submenu: install all packages in the group, or

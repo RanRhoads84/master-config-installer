@@ -222,3 +222,7 @@ Found by parsing the log of a non-root Arch container run (yay, `builder` user, 
 - **Log cosmetics**: `IFS` is newline, so `${missing[*]}` and the git config `RUN:` lines put one word per log line. Joined with the `words` helper / a local `IFS`.
 - **Dropped from the list**: `virt-p2v`, `virt-v2v` and `virt-v2v-bash-completion`. They need the AUR `nbdkit`, whose `check()` fails inside the container, and they are not used.
 - Tests: three new cases in `tests/bats/test_installer_fixes.bats` (mappings, log joins, Ctrl+C with a stub that behaves like yay). The Ctrl+C test fails without the trap.
+
+## Menu order (December 19, 2026)
+- Front page rows are now ModularShell (1), Vim Config (2), AUR Helper (3, pacman only), then the package groups. The two modules no longer repeat under Setup & Configuration. "Install all" still runs the modules in `MODULE_FUNCS` order. `menu_module_row` draws module rows.
+- Gotcha: `IFS` is newline, so `" ${arr[*]} "` joins on newlines; the membership check uses `words`.

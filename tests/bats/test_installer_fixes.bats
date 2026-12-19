@@ -141,19 +141,30 @@ menu() {
   run bash -c "printf '$1' | AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
 }
 
-@test "pacman: the front page of the menu lists the AUR helper first" {
+@test "menu order: ModularShell, Vim Config, the AUR helper, then the package groups" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
   menu '0\n'
   [ "$status" -eq 0 ]
-  # first data row is ID 1 = AUR Helper, before the first package group
-  row=$(printf '%s\n' "$output" | grep -n -E '│ +1 │' | head -1)
-  [[ "$row" == *"AUR Helper (yay/paru)"* ]]
-  [[ "$output" == *"│  2 │ T"* ]]
+  rows=$(printf '%s\n' "$output" | grep -E '│ +[0-9]+ │' | head -4)
+  [[ "$(sed -n 1p <<<"$rows")" == *"│  1 │ ModularShell"* ]]
+  [[ "$(sed -n 2p <<<"$rows")" == *"│  2 │ Vim Config"* ]]
+  [[ "$(sed -n 3p <<<"$rows")" == *"│  3 │ AUR Helper (yay/paru)"* ]]
+  [[ "$(sed -n 4p <<<"$rows")" == *"│  4 │ T"* ]]
+  # and they are not repeated under Setup & Configuration
+  [ "$(printf '%s\n' "$output" | grep -cE '│ +[0-9]+ │ ModularShell')" -eq 1 ]
+}
+
+@test "menu: choosing 1 runs ModularShell and 2 runs Vim Config" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  menu '1\n\n2\n\n0\n'
+  [ "$status" -eq 0 ]
+  grep -q 'modularshell/install.sh' "$LOG"
+  grep -q 'vim-config' "$LOG"
 }
 
 @test "pacman: choosing the AUR row and yay builds yay-bin from the AUR" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  menu '1\n1\n0\n'
+  menu '3\n1\n0\n'
   [ "$status" -eq 0 ]
   grep -q 'DRY-RUN: sudo pacman -S --needed --noconfirm git base-devel' "$LOG"
   grep -q 'git clone --depth 1 https://aur.archlinux.org/yay-bin.git' "$LOG"
@@ -162,13 +173,13 @@ menu() {
 
 @test "pacman: choosing paru builds paru-bin" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  menu '1\n2\n0\n'
+  menu '3\n2\n0\n'
   grep -q 'aur.archlinux.org/paru-bin.git' "$LOG"
 }
 
 @test "pacman: cancelling the helper prompt builds nothing" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  menu '1\n0\n0\n'
+  menu '3\n0\n0\n'
   ! grep -q 'aur.archlinux.org' "$LOG"
 }
 
@@ -176,7 +187,7 @@ menu() {
   printf '# T\nzz-1\n' >"$PKG_LIST"
   printf '#!/bin/sh\nexit 0\n' >"$STUBS/yay"; chmod +x "$STUBS/yay"
   cd "$REPO_DIR"
-  run bash -c "printf '1\n0\n' | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
+  run bash -c "printf '3\n0\n' | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
   [[ "$output" == *"AUR Helper (yay/paru)"* ]]
   [[ "$output" == *"already installed: yay"* ]]
   ! grep -q 'aur.archlinux.org' "$LOG"
@@ -221,7 +232,7 @@ menu_apt() {
   printf '# T\nzz-a\nzz-bad\n' >"$PKG_LIST"
   printf 'zz-a\nzz-bad\n' >"$KNOWN"
   # group 1, install all, Enter at the pause, then quit
-  menu_apt '1\nall\n\n0\n'
+  menu_apt '3\nall\n\n0\n'
   [[ "$output" == *"1 failed"* ]]
   [[ "$output" == *"zz-bad"*"has no installation candidate"* ]]
   [[ "$output" == *"Press Enter to return to the menu"* ]]
@@ -236,14 +247,14 @@ menu_apt() {
   printf '# T\nzz-bad\n' >"$PKG_LIST"
   echo zz-bad >"$KNOWN"
   # No Enter line: the "0" is eaten by the pause, so the menu sees EOF, not "quit".
-  menu_apt '1\nall\n0\n'
+  menu_apt '3\nall\n0\n'
   [[ "$output" == *"Input stream ended; exiting menu"* || "$output" == *"Input stream ended"* ]]
 }
 
 @test "menu: a clean install does not stop" {
   printf '# T\nzz-a\n' >"$PKG_LIST"
   echo zz-a >"$KNOWN"
-  menu_apt '1\nall\n0\n'
+  menu_apt '3\nall\n0\n'
   [[ "$output" != *"Press Enter to return"* ]]
   [[ "$output" != *"failed"* || "$output" == *"0 failed"* ]]
 }
@@ -251,7 +262,7 @@ menu_apt() {
 @test "menu: an unavailable package is reported too" {
   printf '# T\nzz-a\nzz-ghost\n' >"$PKG_LIST"
   echo zz-a >"$KNOWN"
-  menu_apt '1\nall\n\n0\n'
+  menu_apt '3\nall\n\n0\n'
   [[ "$output" == *"not available in the repos"* ]]
   [[ "$output" == *"zz-ghost"* ]]
   [[ "$output" == *"Press Enter to return to the menu"* ]]

@@ -20,7 +20,7 @@ What to do:
 - Confirm you’re on the expected distro / repos are enabled.
 - Search your distro’s package name and update `packages/pkg-list.txt` accordingly.
 - If the name differs by distro, add a line to `map_name` in `install.sh`.
-- AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper with the first row of the main menu, **AUR Helper (yay/paru)**.
+- AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper with the third row of the main menu, **AUR Helper (yay/paru)**.
 
 ## "Avoid running yay as root/sudo"
 
