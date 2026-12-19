@@ -134,41 +134,65 @@ EOF
   grep -q 'pkgconf openbsd-netcat libreoffice-fresh' "$LOG"
 }
 
-@test "--install-aur-helper paru builds paru-bin from the AUR" {
+# menu <stdin text>: drive the interactive menu on pacman with a pretend "no helper"
+# (an override that does not exist hides whatever the host really has).
+menu() {
+  cd "$REPO_DIR"
+  run bash -c "printf '$1' | AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
+}
+
+@test "pacman: the front page of the menu lists the AUR helper first" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  # an override that does not exist forces "no helper present" on any host
-  AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 csi --dry-run --yes --pm pacman --install-aur-helper paru --groups T
+  menu '0\n'
+  [ "$status" -eq 0 ]
+  # first data row is ID 1 = AUR Helper, before the first package group
+  row=$(printf '%s\n' "$output" | grep -n -E '│ +1 │' | head -1)
+  [[ "$row" == *"AUR Helper (yay/paru)"* ]]
+  [[ "$output" == *"│  2 │ T"* ]]
+}
+
+@test "pacman: choosing the AUR row and yay builds yay-bin from the AUR" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  menu '1\n1\n0\n'
   [ "$status" -eq 0 ]
   grep -q 'DRY-RUN: sudo pacman -S --needed --noconfirm git base-devel' "$LOG"
-  grep -q 'git clone --depth 1 https://aur.archlinux.org/paru-bin.git' "$LOG"
+  grep -q 'git clone --depth 1 https://aur.archlinux.org/yay-bin.git' "$LOG"
   grep -q 'makepkg -si --noconfirm' "$LOG"
 }
 
-@test "--install-aur-helper yay builds yay-bin" {
+@test "pacman: choosing paru builds paru-bin" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 csi --dry-run --yes --pm pacman --install-aur-helper yay --groups T
-  grep -q 'aur.archlinux.org/yay-bin.git' "$LOG"
+  menu '1\n2\n0\n'
+  grep -q 'aur.archlinux.org/paru-bin.git' "$LOG"
 }
 
-@test "--install-aur-helper rejects other helpers and non-pacman systems" {
+@test "pacman: cancelling the helper prompt builds nothing" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
-  csi --dry-run --yes --pm pacman --install-aur-helper trizen
-  [ "$status" -eq 1 ]
-  csi --dry-run --yes --pm apt --install-aur-helper yay
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"only applies to pacman"* ]]
+  menu '1\n0\n0\n'
+  ! grep -q 'aur.archlinux.org' "$LOG"
 }
 
-@test "the menu offers an AUR helper on pacman when none is installed" {
+@test "pacman: with a helper present the row reads done and nothing is rebuilt" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
+  printf '#!/bin/sh\nexit 0\n' >"$STUBS/yay"; chmod +x "$STUBS/yay"
   cd "$REPO_DIR"
-  run bash -c "echo 0 | AUR_HELPER=no-such-helper IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
+  run bash -c "printf '1\n0\n' | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --log '$LOG'"
   [[ "$output" == *"AUR Helper (yay/paru)"* ]]
+  [[ "$output" == *"already installed: yay"* ]]
+  ! grep -q 'aur.archlinux.org' "$LOG"
 }
 
-@test "the menu does not offer an AUR helper on apt" {
+@test "there is no --install-aur-helper flag" {
+  printf '# T\nzz-1\n' >"$PKG_LIST"
+  csi --dry-run --yes --pm pacman --install-aur-helper yay
+  ! grep -q 'aur.archlinux.org' "$LOG"
+}
+
+@test "the AUR row is hidden on apt and with --no-aur" {
   printf '# T\nzz-1\n' >"$PKG_LIST"
   cd "$REPO_DIR"
   run bash -c "echo 0 | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm apt --log '$LOG'"
+  [[ "$output" != *"AUR Helper"* ]]
+  run bash -c "echo 0 | IGNORE_PKG_DB=1 TERM=dumb ./install.sh --dry-run --pm pacman --no-aur --log '$LOG'"
   [[ "$output" != *"AUR Helper"* ]]
 }

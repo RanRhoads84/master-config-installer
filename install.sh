@@ -22,12 +22,11 @@ IGNORE_PKG_DB="${IGNORE_PKG_DB:-0}"
 # USE_AUR / AUR_HELPER / AUR_HELPER_OVERRIDE are managed by libs/aur_helper.bash
 # PKG_LIST lets tests and power users point at another group list.
 CONSOLIDATED_FILE="${PKG_LIST:-$REPO_ROOT/packages/pkg-list.txt}"
-AUR_INSTALL_WANTED=""
 declare -a ORDERED_GROUP_INDICES=()
 
 usage() {
   cat <<EOF
-Usage: $0 [--dry-run] [--yes] [--log <file>] [--groups <list>] [--install-aur-helper <yay|paru>]
+Usage: $0 [--dry-run] [--yes] [--log <file>] [--groups <list>]
 
 Options:
   --dry-run        Print commands that would be run (no changes)
@@ -36,8 +35,6 @@ Options:
   --log <file>     Path to log file (default: <repo>/modularconfig-install.log)
   --groups <list>  Comma-separated group names to select non-interactively
   --no-aur         On pacman, do not use an AUR helper (yay/paru)
-  --install-aur-helper <yay|paru>
-                   On pacman, build and install an AUR helper first
   -h, --help       Show this help
 
 Environment:
@@ -57,11 +54,6 @@ while [ "$#" -gt 0 ]; do
     --groups) if [ -n "${2:-}" ]; then SELECT_GROUPS="$2"; shift 2; else shift; fi ;;
     --pm) if [ -n "${2:-}" ]; then OVERRIDE_PM="$2"; shift 2; else shift; fi ;;
     --no-aur) USE_AUR=0; shift ;;
-    --install-aur-helper)
-      case "${2:-}" in
-        yay|paru) AUR_INSTALL_WANTED="$2"; shift 2 ;;
-        *) echo "Error: --install-aur-helper needs 'yay' or 'paru'" >&2; exit 1 ;;
-      esac ;;
     -h|--help) usage; exit 0 ;;
     --) shift; break ;;
     *) break ;;
@@ -224,7 +216,7 @@ setup_aur_helper() {
   return 1
 }
 
-# Menu entry (pacman only, when no helper is present).
+# Front-page menu entry (pacman only).
 do_aur_helper() {
   local choice helper
   if [ "$PM" != "pacman" ]; then
@@ -236,22 +228,18 @@ do_aur_helper() {
     _summary_record "AUR Helper" already_installed "$AUR_HELPER"
     return 0
   fi
-  if [ "$ASSUME_YES" -eq 1 ]; then
-    helper="${AUR_INSTALL_WANTED:-yay}"
-  else
-    echo
-    echo "  Install an AUR helper (builds from aur.archlinux.org, needs sudo):"
-    echo "    1) yay   (recommended)"
-    echo "    2) paru"
-    echo "    0) cancel"
-    printf "  Choice [1]: "
-    read -r choice || choice=0
-    case "${choice:-1}" in
-      1) helper=yay ;;
-      2) helper=paru ;;
-      *) _summary_record "AUR Helper" skipped "cancelled"; return 0 ;;
-    esac
-  fi
+  echo
+  echo "  Install an AUR helper (builds from aur.archlinux.org, needs sudo):"
+  echo "    1) yay   (recommended)"
+  echo "    2) paru"
+  echo "    0) cancel"
+  printf "  Choice [1]: "
+  read -r choice || choice=0
+  case "${choice:-1}" in
+    1) helper=yay ;;
+    2) helper=paru ;;
+    *) _summary_record "AUR Helper" skipped "cancelled"; return 0 ;;
+  esac
   setup_aur_helper "$helper" || true
 }
 
@@ -278,28 +266,15 @@ elif [ "$PM" = "pacman" ] && [ "$USE_AUR" -eq 1 ]; then
   if [ -n "$AUR_HELPER_OVERRIDE" ]; then
     log "AUR helper override '$AUR_HELPER_OVERRIDE' not found; AUR packages will be skipped"
   else
-    log "No AUR helper (yay/paru) found; AUR packages will be skipped. Pick 'AUR Helper' in the menu or pass --install-aur-helper yay|paru."
+    log "No AUR helper (yay/paru) found; AUR packages will be skipped. Pick 'AUR Helper' on the first menu page to install one."
   fi
 fi
 
-if [ -n "$AUR_INSTALL_WANTED" ]; then
-  if [ "$PM" != "pacman" ]; then
-    echo "Error: --install-aur-helper only applies to pacman (detected: $PM)" >&2
-    exit 1
-  fi
-  if [ -n "$AUR_HELPER" ]; then
-    log "AUR helper already installed: $AUR_HELPER; ignoring --install-aur-helper"
-  else
-    setup_aur_helper "$AUR_INSTALL_WANTED" || true
-  fi
-fi
-
-# Offer the helper in the menu while there is none.
+# The front page of the menu offers an AUR helper whenever pacman is the package
+# manager (and AUR use is not disabled).
 AUR_MENU=0
-if [ "$PM" = "pacman" ] && [ "${USE_AUR:-1}" -eq 1 ] && [ -z "$AUR_HELPER" ]; then
+if [ "$PM" = "pacman" ] && [ "${USE_AUR:-1}" -eq 1 ]; then
   AUR_MENU=1
-  MODULE_NAMES+=("AUR Helper (yay/paru)")
-  MODULE_FUNCS+=("do_aur_helper")
 fi
 
 if [ ! -f "$CONSOLIDATED_FILE" ]; then
@@ -752,6 +727,16 @@ else
     echo -e "  ${DIM}${CYAN}├────┼──────────────────────────────┼───────────┼───────────────┤${NC}"
 
     actions=()
+    if [ "$AUR_MENU" -eq 1 ]; then
+      actions+=("aur")
+      if [ -n "$AUR_HELPER" ]; then
+        aur_have="$AUR_HELPER"; aur_str="  done"; aur_color="${GREEN}"
+      else
+        aur_have="-"; aur_str="install"; aur_color="${YELLOW}"
+      fi
+      printf "  ${DIM}${CYAN}│${NC} %2d ${DIM}${CYAN}│${NC} %-28s ${DIM}${CYAN}│${NC} ${GREEN}%9s${NC} ${DIM}${CYAN}│${NC} ${aur_color}%13s${NC} ${DIM}${CYAN}│${NC}\n" \
+        "${#actions[@]}" "AUR Helper (yay/paru)" "$aur_have" "$aur_str"
+    fi
     for idx in "${ORDERED_GROUP_INDICES[@]}"; do
       g="${GROUP_ORDER[$idx]}"
       installed=${GROUP_INSTALLED[$idx]:-0}
@@ -828,6 +813,9 @@ else
     fi
     action="${actions[$sel_index]}"
     case "$action" in
+      aur)
+        do_aur_helper
+        ;;
       group:*)
         process_group_selection "${action#group:}"
         ;;
@@ -844,7 +832,6 @@ else
           _refresh_group_count "$j"
         done
         for mi in "${!MODULE_FUNCS[@]}"; do
-          [ "${MODULE_FUNCS[$mi]}" = "do_aur_helper" ] && continue
           "${MODULE_FUNCS[$mi]}"
         done
         break

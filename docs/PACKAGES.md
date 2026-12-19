@@ -39,7 +39,7 @@ You can override detection:
 
 On Arch, the helper is auto-detected. Force a specific one with `AUR_HELPER=paru ./install.sh`, or disable AUR with `--no-aur` (or `USE_AUR=0`) to stay on official repos only.
 
-If no helper is installed, AUR-only packages are skipped, and CSI offers to install one: choose **AUR Helper (yay/paru)** in the menu, or run `./install.sh --install-aur-helper yay` (or `paru`). It installs `git` and `base-devel`, clones `yay-bin` / `paru-bin` from aur.archlinux.org into `~/.cache/modularconfig/aur/`, and builds it with `makepkg -si`. The build needs sudo and a normal (non-root) user.
+If no helper is installed, AUR-only packages are skipped, and the first row of the main menu is **AUR Helper (yay/paru)** whenever pacman is detected (hidden with `--no-aur`). Pick it, then choose yay or paru; "Install all" does this first. It installs `git` and `base-devel`, clones `yay-bin` / `paru-bin` from aur.archlinux.org into `~/.cache/modularconfig/aur/`, and builds it with `makepkg -si`. The build needs sudo and a normal (non-root) user.
 
 On pacman the installer runs one `pacman -Syu` per run, then installs each group with `-S --needed`.
 

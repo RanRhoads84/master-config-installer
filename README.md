@@ -71,7 +71,7 @@ The installer uses a consolidated package list (`packages/pkg-list.txt`) organiz
 - System Tools
 - Virtualization
 
-Package names are automatically mapped for different distributions (e.g., `fd-find` on Debian/Ubuntu, `pkgconf` on Arch). On Arch, **AUR Helper (yay/paru)** in the menu, or `--install-aur-helper yay|paru`, installs an AUR helper.
+Package names are automatically mapped for different distributions (e.g., `fd-find` on Debian/Ubuntu, `pkgconf` on Arch). On Arch, the first menu row, **AUR Helper (yay/paru)**, installs an AUR helper.
 
 Notes:
 - Use `--log <file>` to change the logfile location (defaults to `<repo>/modularconfig-install.log`).

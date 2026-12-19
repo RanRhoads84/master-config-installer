@@ -8,7 +8,6 @@ modularconfig-suite \- modular Linux configuration installer suite
 [\fB--pm\fR \fIname\fR]
 [\fB--log\fR \fIfile\fR]
 [\fB--groups\fR \fIlist\fR]
-[\fB--install-aur-helper\fR \fIyay|paru\fR]
 .SH DESCRIPTION
 The ModularConfig Suite (CSI) is a Bash-first installer collection for common
 Linux configuration tasks. The main entry point is
@@ -39,11 +38,8 @@ header lines in
 .
 .TP
 .B --no-aur
-On pacman, do not use an AUR helper.
-.TP
-.B --install-aur-helper \fIyay|paru\fR
-On pacman, build and install that AUR helper first (from the yay-bin or paru-bin
-AUR package), then use it for the rest of the run.
+On pacman, do not use an AUR helper. The AUR Helper menu row (first row on pacman
+systems, builds yay-bin or paru-bin from the AUR) is hidden.
 .TP
 .B -h\fR, \fB--help
 Show the built-in help text.

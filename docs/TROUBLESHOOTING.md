@@ -20,7 +20,7 @@ What to do:
 - Confirm you’re on the expected distro / repos are enabled.
 - Search your distro’s package name and update `packages/pkg-list.txt` accordingly.
 - If the name differs by distro, add a line to `map_name` in `install.sh`.
-- AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper: pick **AUR Helper (yay/paru)** in the menu, or run `./install.sh --install-aur-helper yay`.
+- AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper with the first row of the main menu, **AUR Helper (yay/paru)**.
 
 ## An install step failed
 
