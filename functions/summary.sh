@@ -11,6 +11,7 @@ declare -i _PKG_ALREADY_INSTALLED=0
 declare -i _PKG_UNAVAILABLE=0
 declare -i _PKG_FAILED=0
 declare -a _PKG_UNAVAILABLE_NAMES=()
+declare -a _PKG_FAILED_NAMES=()
 
 # _summary_record <label> <status> [detail]
 #   status: installed | skipped | already_installed | failed
@@ -19,6 +20,16 @@ _summary_record() {
     local status="$2"
     local detail="${3:-}"
     _SUMMARY_ITEMS+=("${label}|${status}|${detail}")
+}
+
+# install_failure_count — failed packages plus failed module steps; the installer
+# exits 5 when this is above zero.
+install_failure_count() {
+    local n=$_PKG_FAILED item
+    for item in "${_SUMMARY_ITEMS[@]}"; do
+        [[ "$item" == *"|failed|"* ]] && n=$(( n + 1 ))
+    done
+    echo "$n"
 }
 
 print_install_summary() {
@@ -142,6 +153,11 @@ print_install_summary() {
 
     _box_bot
     echo
+
+    if (( ${#_PKG_FAILED_NAMES[@]} > 0 )); then
+        printf "  ${C_FAIL}Failed packages:${R} %s\n" "${_PKG_FAILED_NAMES[*]}"
+        printf "  ${C_SKIP}The reason is in the log (lines starting with \"|\").${R}\n\n"
+    fi
 
     if (( _PKG_UNAVAILABLE > 0 )); then
         printf "  ${C_SKIP}%d packages were not available in repos. Show list? [y/N]:${R} " "$_PKG_UNAVAILABLE"

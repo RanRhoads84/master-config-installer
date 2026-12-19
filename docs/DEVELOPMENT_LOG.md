@@ -200,3 +200,14 @@ No medium-priority items currently queued.
 - Merged `TODO.md` into this log; the open items live under **Next Steps** above.
 - Removed `setup/optional_tools.sh`, an older standalone helper menu that `install.sh` never called (it also downloaded installers from an external repo). Recoverable from git history.
 - Added `|| exit 1` to the `cd` in the standalone branches of `functions/{cargo,npm,theming,vim-config}.sh`.
+
+## Installer Fixes from the Install Log (December 18, 2026 -> branch `installer-fixes`)
+Found by parsing `modularconfig-install.log` (two real runs, June 9 apt and June 12 pacman).
+- **apt availability check was a no-op**: `apt-cache policy` prints nothing and exits 0 for an unknown name, so it passed as available and one bad name sank its whole `apt install` (13 of 14 groups failed in the June 9 run). It now requires a real `Candidate:` version.
+- **`bat` → `batcat` mapping removed**: `batcat` is the binary name; the package is `bat`.
+- **Failures are explained**: package commands go through `run_logged`, which copies stderr into the log as timestamped lines (`<ts>      | <line>`), plus a `FAILED (exit N)` line. A failed batch is retried one package at a time; the summary names the failed packages; the installer exits 5.
+- **pacman**: one `-Syu` per run instead of one per group, then `-S --needed`. Name mappings added: `pkg-config` → `pkgconf`, `netcat` → `openbsd-netcat`, `libreoffice` → `libreoffice-fresh`. `map_name` is now one `case` table.
+- **AUR helper option**: `--install-aur-helper yay|paru` and an "AUR Helper (yay/paru)" menu entry on pacman systems without one (`install_aur_helper` in `libs/aur_helper.bash`; builds `yay-bin`/`paru-bin` in `~/.cache/modularconfig/aur/`). "Install all" installs it first so AUR-only packages resolve.
+- `PKG_LIST` env var overrides the group list (used by the tests).
+- **Tests**: `tests/bats/test_installer_fixes.bats` (13 tests, stubbed package managers). Mutation-checked: the old apt check, the batcat mapping, per-group `-Syu`, the pkgconf mapping and the one-by-one retry each make a test fail.
+

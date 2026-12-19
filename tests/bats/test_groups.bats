@@ -42,9 +42,9 @@ csi() { cd "$REPO_DIR" && run ./install.sh --dry-run --pm apt --log "$BATS_TEST_
   [[ "$output" == *"No matching groups"* ]]
 }
 
-@test "install.sh works from any directory and logs to the repo root by default" {
+@test "install.sh works from any directory" {
   cd "$BATS_TEST_TMPDIR"
-  run "$REPO_DIR/install.sh" --dry-run --yes --pm apt --groups "Programming Languages"
+  run "$REPO_DIR/install.sh" --dry-run --yes --pm apt --groups "Programming Languages" --log "$BATS_TEST_TMPDIR/csi.log"
   [ "$status" -eq 0 ]
   [[ "$output" == *"golang-go nodejs npm"* ]]
   [[ "$output" != *"Package list file not found"* ]]

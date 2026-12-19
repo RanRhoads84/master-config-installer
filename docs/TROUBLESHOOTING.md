@@ -19,7 +19,18 @@ What to do:
 
 - Confirm you’re on the expected distro / repos are enabled.
 - Search your distro’s package name and update `packages/pkg-list.txt` accordingly.
-- If the name differs by distro, consider adding a mapping rule in `install.sh`.
+- If the name differs by distro, add a line to `map_name` in `install.sh`.
+- AUR-only package on Arch (for example `cheat`, `mongodb`)? Install a helper: pick **AUR Helper (yay/paru)** in the menu, or run `./install.sh --install-aur-helper yay`.
+
+## An install step failed
+
+The installer exits 5 and the summary lists the failed packages. The package manager's error text is in the log, as timestamped lines starting with `|`:
+
+```bash
+grep -E 'FAILED|Failed to install|\| ' modularconfig-install.log
+```
+
+A failed group is retried one package at a time, so only the bad package is left out.
 
 ## Package DB checks are slow or failing
 

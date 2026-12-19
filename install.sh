@@ -20,12 +20,14 @@ PM_INSTALL_CMD=""
 OVERRIDE_PM=""
 IGNORE_PKG_DB="${IGNORE_PKG_DB:-0}"
 # USE_AUR / AUR_HELPER / AUR_HELPER_OVERRIDE are managed by libs/aur_helper.bash
-CONSOLIDATED_FILE="$REPO_ROOT/packages/pkg-list.txt"
+# PKG_LIST lets tests and power users point at another group list.
+CONSOLIDATED_FILE="${PKG_LIST:-$REPO_ROOT/packages/pkg-list.txt}"
+AUR_INSTALL_WANTED=""
 declare -a ORDERED_GROUP_INDICES=()
 
 usage() {
   cat <<EOF
-Usage: $0 [--dry-run] [--yes] [--log <file>] [--groups <list>]
+Usage: $0 [--dry-run] [--yes] [--log <file>] [--groups <list>] [--install-aur-helper <yay|paru>]
 
 Options:
   --dry-run        Print commands that would be run (no changes)
@@ -34,11 +36,16 @@ Options:
   --log <file>     Path to log file (default: <repo>/modularconfig-install.log)
   --groups <list>  Comma-separated group names to select non-interactively
   --no-aur         On pacman, do not use an AUR helper (yay/paru)
+  --install-aur-helper <yay|paru>
+                   On pacman, build and install an AUR helper first
   -h, --help       Show this help
 
 Environment:
   AUR_HELPER       Force a specific AUR helper binary (e.g., yay, paru)
   USE_AUR          Set to 0 to disable AUR integration (same as --no-aur)
+
+Exit status: 0 ok, 1 bad arguments, 3 package list missing, 4 no install
+command, 5 one or more installs failed (see the log).
 EOF
 }
 
@@ -50,6 +57,11 @@ while [ "$#" -gt 0 ]; do
     --groups) if [ -n "${2:-}" ]; then SELECT_GROUPS="$2"; shift 2; else shift; fi ;;
     --pm) if [ -n "${2:-}" ]; then OVERRIDE_PM="$2"; shift 2; else shift; fi ;;
     --no-aur) USE_AUR=0; shift ;;
+    --install-aur-helper)
+      case "${2:-}" in
+        yay|paru) AUR_INSTALL_WANTED="$2"; shift 2 ;;
+        *) echo "Error: --install-aur-helper needs 'yay' or 'paru'" >&2; exit 1 ;;
+      esac ;;
     -h|--help) usage; exit 0 ;;
     --) shift; break ;;
     *) break ;;
@@ -80,6 +92,29 @@ run_cmd() {
     return 0
   fi
   bash -c "$cmd"
+}
+
+# run_logged: like run_cmd for package-manager commands, but stderr is also copied
+# into the log (one timestamped line each) so a failure keeps its reason.
+# stdout and stdin stay on the terminal for prompts and progress bars.
+run_logged() {
+  local cmd="$*" rc
+  log "RUN: $cmd"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    log "DRY-RUN: $cmd"
+    return 0
+  fi
+  {
+    bash -c "$cmd" 2>&1 1>&3 3>&- | while IFS= read -r _line || [ -n "$_line" ]; do
+      printf '%s\n' "$_line" >&2
+      printf '%s     | %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_line" >>"$LOGFILE"
+    done
+    rc=${PIPESTATUS[0]}
+  } 3>&1
+  if [ "$rc" -ne 0 ]; then
+    log "FAILED (exit $rc): $cmd"
+  fi
+  return "$rc"
 }
 
 safe_run() {
@@ -121,7 +156,9 @@ set_pm_install_cmd() {
   case "$1" in
     apt) PM_INSTALL_CMD="sudo apt install -y" ;;
     dnf) PM_INSTALL_CMD="sudo dnf install -y" ;;
-    pacman) PM_INSTALL_CMD="sudo pacman -Syu --noconfirm" ;;
+    # Sync + upgrade happens once per run (see install_package_batch); each group
+    # then only installs what is missing.
+    pacman) PM_INSTALL_CMD="sudo pacman -S --needed --noconfirm" ;;
     zypper) PM_INSTALL_CMD="sudo zypper install -y" ;;
     *) PM_INSTALL_CMD="sudo apt install -y" ;;
   esac
@@ -165,6 +202,59 @@ source "$REPO_ROOT/functions/git-config.sh"
 declare -a MODULE_NAMES=("npm" "Cargo" "Vim Config" "Theming Assets" "Flatpak" "VS Code" "ModularShell" "Git Config")
 declare -a MODULE_FUNCS=("do_npm" "do_cargo" "do_vim_config" "do_theming_assets" "do_flatpak_setup" "do_vscode_setup" "do_modularshell" "do_git_config")
 
+# setup_aur_helper <yay|paru>: install the helper, then switch PM_INSTALL_CMD to it.
+setup_aur_helper() {
+  local helper="$1"
+  if install_aur_helper "$helper"; then
+    # The helper binary is only on PATH after the build, so detect it again.
+    unset AUR_HELPER_OVERRIDE
+    if apply_aur_helper "$PM" && [ -n "$AUR_HELPER" ]; then
+      log "AUR helper installed: $AUR_HELPER"
+      _summary_record "AUR Helper" installed "$AUR_HELPER"
+      return 0
+    fi
+    # Dry-run builds nothing, so there is nothing to detect.
+    if [ "$DRY_RUN" -eq 1 ]; then
+      _summary_record "AUR Helper" skipped "dry-run"
+      return 0
+    fi
+  fi
+  log "AUR helper install failed: $helper"
+  _summary_record "AUR Helper" failed "$helper"
+  return 1
+}
+
+# Menu entry (pacman only, when no helper is present).
+do_aur_helper() {
+  local choice helper
+  if [ "$PM" != "pacman" ]; then
+    echo "AUR helpers only apply to pacman systems."
+    return 0
+  fi
+  if [ -n "$AUR_HELPER" ]; then
+    echo "AUR helper already installed: $AUR_HELPER"
+    _summary_record "AUR Helper" already_installed "$AUR_HELPER"
+    return 0
+  fi
+  if [ "$ASSUME_YES" -eq 1 ]; then
+    helper="${AUR_INSTALL_WANTED:-yay}"
+  else
+    echo
+    echo "  Install an AUR helper (builds from aur.archlinux.org, needs sudo):"
+    echo "    1) yay   (recommended)"
+    echo "    2) paru"
+    echo "    0) cancel"
+    printf "  Choice [1]: "
+    read -r choice || choice=0
+    case "${choice:-1}" in
+      1) helper=yay ;;
+      2) helper=paru ;;
+      *) _summary_record "AUR Helper" skipped "cancelled"; return 0 ;;
+    esac
+  fi
+  setup_aur_helper "$helper" || true
+}
+
 if [ -n "$OVERRIDE_PM" ]; then
   PM="$OVERRIDE_PM"
   log "Overriding package manager: $PM"
@@ -188,8 +278,28 @@ elif [ "$PM" = "pacman" ] && [ "$USE_AUR" -eq 1 ]; then
   if [ -n "$AUR_HELPER_OVERRIDE" ]; then
     log "AUR helper override '$AUR_HELPER_OVERRIDE' not found; AUR packages will be skipped"
   else
-    log "No AUR helper (yay/paru) found; AUR packages will be skipped. Install one to enable."
+    log "No AUR helper (yay/paru) found; AUR packages will be skipped. Pick 'AUR Helper' in the menu or pass --install-aur-helper yay|paru."
   fi
+fi
+
+if [ -n "$AUR_INSTALL_WANTED" ]; then
+  if [ "$PM" != "pacman" ]; then
+    echo "Error: --install-aur-helper only applies to pacman (detected: $PM)" >&2
+    exit 1
+  fi
+  if [ -n "$AUR_HELPER" ]; then
+    log "AUR helper already installed: $AUR_HELPER; ignoring --install-aur-helper"
+  else
+    setup_aur_helper "$AUR_INSTALL_WANTED" || true
+  fi
+fi
+
+# Offer the helper in the menu while there is none.
+AUR_MENU=0
+if [ "$PM" = "pacman" ] && [ "${USE_AUR:-1}" -eq 1 ] && [ -z "$AUR_HELPER" ]; then
+  AUR_MENU=1
+  MODULE_NAMES+=("AUR Helper (yay/paru)")
+  MODULE_FUNCS+=("do_aur_helper")
 fi
 
 if [ ! -f "$CONSOLIDATED_FILE" ]; then
@@ -228,42 +338,19 @@ while IFS= read -r line || [ -n "$line" ]; do
   fi
 done < "$CONSOLIDATED_FILE"
 
+# map_name <pkg>: translate a pkg-list name to this distro's package name.
+# The list uses one spelling; add a line here when a distro disagrees.
 map_name() {
-  local name="$1"
-  case "$PM" in
-    apt)
-      if [ "$name" = "fd" ]; then
-        echo "fd-find"
-        return
-      fi
-      if [ "$name" = "bat" ]; then
-        echo "batcat"
-        return
-      fi
-      if [ "$name" = "go" ]; then
-        echo "golang-go"
-        return
-      fi
-      ;;
-    dnf)
-      # Fedora/RHEL package the Go toolchain as "golang".
-      if [ "$name" = "go" ]; then
-        echo "golang"
-        return
-      fi
-      if [ "$name" = "fd-find" ]; then
-        echo "fd"
-        return
-      fi
-      ;;
-    pacman|zypper)
-      if [ "$name" = "fd-find" ]; then
-        echo "fd"
-        return
-      fi
-      ;;
+  case "$PM:$1" in
+    apt:fd) echo "fd-find" ;;
+    apt:go) echo "golang-go" ;;
+    dnf:go) echo "golang" ;;
+    dnf:fd-find|pacman:fd-find|zypper:fd-find) echo "fd" ;;
+    pacman:pkg-config) echo "pkgconf" ;;
+    pacman:netcat) echo "openbsd-netcat" ;;
+    pacman:libreoffice) echo "libreoffice-fresh" ;;
+    *) echo "$1" ;;
   esac
-  echo "$name"
 }
 
 is_installed() {
@@ -304,6 +391,7 @@ get_group_packages() {
 }
 
 APT_UPDATED=0
+PACMAN_SYNCED=0
 install_package_batch() {
   local packages=("$@")
   local mapped=()
@@ -329,6 +417,12 @@ install_package_batch() {
     run_cmd "sudo apt update"
     APT_UPDATED=1
   fi
+  if [ "$PM" = "pacman" ] && [ "$PACMAN_SYNCED" -eq 0 ]; then
+    # One refresh + upgrade per run. Installing with a stale database fails, and
+    # refreshing without upgrading risks a partial upgrade.
+    run_logged "sudo pacman -Syu --noconfirm" || log "pacman sync/upgrade failed; continuing"
+    PACMAN_SYNCED=1
+  fi
   if [ -z "$PM_INSTALL_CMD" ]; then
     echo "No installation command configured for $PM" >&2
     exit 4
@@ -342,10 +436,11 @@ install_package_batch() {
     fi
     case "$PM" in
       apt)
-        if apt-cache policy "$p" >/dev/null 2>&1; then
-          apt-cache policy "$p" 2>/dev/null | grep -q "Candidate: (none)" && return 1 || return 0
-        fi
-        return 1
+        # An unknown name prints nothing and still exits 0, so require a real
+        # "Candidate:" version rather than only ruling out "(none)".
+        local cand
+        cand=$(apt-cache policy "$p" 2>/dev/null | awk '/^ *Candidate:/ {print $2; exit}')
+        [ -n "$cand" ] && [ "$cand" != "(none)" ]
         ;;
       dnf)
         dnf --quiet list available "$p" >/dev/null 2>&1 && return 0 || return 1
@@ -391,11 +486,25 @@ install_package_batch() {
   log "Installing ${#avail[@]} packages for $PM"
   local pkg_list
   pkg_list=$(printf '%s ' "${avail[@]}")
-  if ! run_cmd "$PM_INSTALL_CMD $pkg_list"; then
-    log "Install command failed for some packages; continuing"
-    (( _PKG_FAILED += ${#avail[@]} )) || true
-  else
+  if run_logged "$PM_INSTALL_CMD $pkg_list"; then
     (( _PKG_INSTALLED += ${#avail[@]} )) || true
+  elif [ ${#avail[@]} -eq 1 ]; then
+    log "Failed to install: ${avail[0]}"
+    (( _PKG_FAILED++ )) || true
+    _PKG_FAILED_NAMES+=("${avail[0]}")
+  else
+    # apt, pacman and dnf abort the whole transaction over one bad package, so
+    # retry one at a time: the rest still install and the culprit is named.
+    log "Batch install failed; retrying packages one at a time"
+    for pkg in "${avail[@]}"; do
+      if run_logged "$PM_INSTALL_CMD $pkg"; then
+        (( _PKG_INSTALLED++ )) || true
+      else
+        log "Failed to install: $pkg"
+        (( _PKG_FAILED++ )) || true
+        _PKG_FAILED_NAMES+=("$pkg")
+      fi
+    done
   fi
   if [ ${#missing[@]} -gt 0 ]; then
     log "Packages not found in repos and skipped: ${missing[*]}"
@@ -727,12 +836,15 @@ else
         "${MODULE_FUNCS[$mi]}"
         ;;
       all)
+        # The helper goes first so AUR-only packages in later groups can install.
+        [ "$AUR_MENU" -eq 1 ] && do_aur_helper
         for j in "${!GROUP_ORDER[@]}"; do
           mapfile -t _all_pkgs < <(get_group_packages "$j")
           install_package_batch "${_all_pkgs[@]}"
           _refresh_group_count "$j"
         done
         for mi in "${!MODULE_FUNCS[@]}"; do
+          [ "${MODULE_FUNCS[$mi]}" = "do_aur_helper" ] && continue
           "${MODULE_FUNCS[$mi]}"
         done
         break
@@ -744,3 +856,8 @@ fi
 log "Install step completed (dry-run=$DRY_RUN)"
 
 print_install_summary
+
+# Exit 5 when anything failed so scripts and CI notice; the log has the reasons.
+if [ "$(install_failure_count)" -gt 0 ]; then
+  exit 5
+fi

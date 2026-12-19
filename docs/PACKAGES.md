@@ -37,17 +37,24 @@ You can override detection:
 ./install.sh --pm dnf
 ```
 
-On Arch, the helper is auto-detected. Force a specific one with `AUR_HELPER=paru ./install.sh`, or disable AUR with `--no-aur` (or `USE_AUR=0`) to stay on official repos only. If no helper is installed, the installer logs a warning and skips AUR-only packages.
+On Arch, the helper is auto-detected. Force a specific one with `AUR_HELPER=paru ./install.sh`, or disable AUR with `--no-aur` (or `USE_AUR=0`) to stay on official repos only.
+
+If no helper is installed, AUR-only packages are skipped, and CSI offers to install one: choose **AUR Helper (yay/paru)** in the menu, or run `./install.sh --install-aur-helper yay` (or `paru`). It installs `git` and `base-devel`, clones `yay-bin` / `paru-bin` from aur.archlinux.org into `~/.cache/modularconfig/aur/`, and builds it with `makepkg -si`. The build needs sudo and a normal (non-root) user.
+
+On pacman the installer runs one `pacman -Syu` per run, then installs each group with `-S --needed`.
 
 ## Package name mapping
 
 Some package names differ between distros. CSI includes lightweight mapping (currently for a few common tools), for example:
 
-- On `apt`: `fd` → `fd-find`, `bat` → `batcat`, `go` → `golang-go`
+- On `apt`: `fd` → `fd-find`, `go` → `golang-go` (`bat` stays `bat`; `batcat` is only the binary name Debian gives it)
 - On `dnf`: `go` → `golang`
 - On `dnf/pacman/zypper`: `fd-find` → `fd`
+- On `pacman`: `pkg-config` → `pkgconf`, `netcat` → `openbsd-netcat`, `libreoffice` → `libreoffice-fresh`
 
-If you add packages that have different names across distros, you’ll typically need to extend the mapping logic in `install.sh`.
+If you add packages that have different names across distros, add a line to the `map_name` table in `install.sh`. A name that doesn't exist on the target distro is skipped and listed as unavailable; it no longer sinks the rest of its group.
+
+The group list can be pointed elsewhere with `PKG_LIST=/path/to/list.txt` (the tests use this).
 
 ## Installed package detection
 

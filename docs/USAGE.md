@@ -27,7 +27,10 @@ Notes:
 - `--groups <list>` — comma-separated group names (must match headers in `packages/pkg-list.txt`).
 - `--pm <name>` — override package manager detection (`apt|dnf|pacman|zypper`).
 - `--no-aur` — on pacman, do not use an AUR helper (yay/paru); restricts installs to official repos.
+- `--install-aur-helper <yay|paru>` — on pacman, build and install that AUR helper first (from the `-bin` AUR package, so no Go/Rust toolchain is needed), then use it for the rest of the run.
 - `--log <file>` — change log path.
+
+Exit status: `0` success, `1` bad arguments, `3` package list missing, `4` no install command, `5` one or more installs failed (the log says which and why).
 
 Environment variables:
 
@@ -54,8 +57,14 @@ Environment variables:
 5. "Install all groups and run setup" installs every package group and all setup
    modules, then exits.
 6. After the menu, prints a colored install summary: per-module status rows, an
-   aggregate Packages row (N installed, N already installed), a totals line, and an
-   opt-in prompt to list unavailable packages.
+   aggregate Packages row (N installed, N already installed, N failed), a totals line,
+   the names of any packages that failed, and an opt-in prompt to list unavailable
+   packages. The installer exits 5 if anything failed.
+
+If a group install fails (apt, pacman and dnf abort the whole transaction over one bad
+package), CSI retries the packages one at a time, so the rest still install and the
+bad one is named. The package manager's error output is copied into the log as
+timestamped lines starting with `|`.
 
 ## Logs
 

@@ -8,6 +8,7 @@ modularconfig-suite \- modular Linux configuration installer suite
 [\fB--pm\fR \fIname\fR]
 [\fB--log\fR \fIfile\fR]
 [\fB--groups\fR \fIlist\fR]
+[\fB--install-aur-helper\fR \fIyay|paru\fR]
 .SH DESCRIPTION
 The ModularConfig Suite (CSI) is a Bash-first installer collection for common
 Linux configuration tasks. The main entry point is
@@ -36,6 +37,13 @@ Comma-separated group names to select non-interactively. Group names match the
 header lines in
 .I packages/pkg-list.txt
 .
+.TP
+.B --no-aur
+On pacman, do not use an AUR helper.
+.TP
+.B --install-aur-helper \fIyay|paru\fR
+On pacman, build and install that AUR helper first (from the yay-bin or paru-bin
+AUR package), then use it for the rest of the run.
 .TP
 .B -h\fR, \fB--help
 Show the built-in help text.
@@ -74,6 +82,22 @@ Log output from dry-run tests.
 Set to 1 to skip package database checks when running
 .I install.sh
 .
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Invalid arguments.
+.TP
+.B 3
+The package list was not found.
+.TP
+.B 4
+No install command is configured for the package manager.
+.TP
+.B 5
+One or more installs failed. The log has the reasons.
 .SH EXAMPLES
 .EX
 \&./install.sh --dry-run
