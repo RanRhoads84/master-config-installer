@@ -159,3 +159,18 @@ No medium-priority items currently queued.
 - **--groups Fix**: `--yes` took precedence over `--groups`, so `--yes --groups X` installed every group. `--groups` now wins; `--yes` alone still means all groups. Covered by `tests/bats/test_groups.bats`.
 - **Standalone Deps**: `vim-config/install.sh` now runs `depends.sh` itself (skip with `--no-deps`), so the module works outside the main installer. `functions/vim-config.sh` calls only `install.sh`.
 - **Tests**: Added `tests/bats/test_vim_config.bats` (17 tests, fake `$HOME` and stubbed PATH, no network or sudo). Dry-run matrix re-run clean on apt, dnf, pacman and zypper; it does not exercise the Vim step, which the bats tests cover instead.
+
+
+## ModularShell Update (December 18, 2026 -> branch `modularshell-dev`)
+- **Config Import**: Pulled the current `~/.config/bash` files into the repo (`.bashrc`, aliases, bat, prompt, system, new `functions/user.bash`). Secrets and the wake-on-LAN host table stay out: `bashrc.local.example` is a sanitized template, and `wake` reads its `users` array from `~/.bashrc.local`.
+- **One .bashrc**: `bashrc.example` is the single shipped `.bashrc`; the duplicate `modularshell/.bashrc` is gone.
+- **Colors**: `libs/text_mods.bash` is now a compatibility layer over `mod_setaf.bash` and `color_setaf.bash` (tput, all 256 colors), keeping every old variable name. Safe under `set -e` with `NO_COLOR`, no `TERM` or no `tput`; a tput shadow makes it ~0.16s instead of ~0.35s.
+- **One Installer**: `modularshell/install.sh` is the only implementation (`--yes`, `--no-confirm`, `--dry-run`); `functions/modularshell.sh` only wraps it. The old wrapper's 3-argument `cp` always failed.
+- **Non-destructive**: the old `~/.config/bash` and `~/.bashrc` are moved into one `~/.config/bash.backup.<ts>/` (`.bashrc.home`), never deleted; `~/.bashrc.local` is never touched. Sources are checked before anything moves.
+- **Installer fixes**: the optional prompts crashed under `set -e` when `/dev/tty` existed but was unopenable; `brew` was mapped to zypper.
+- **Idempotent reloads**: `path_prepend`/`path_append` and a guarded history hook, so `source ~/.bashrc` no longer stacks `PATH` entries or `PROMPT_COMMAND`.
+- **Visible errors**: module load errors are no longer discarded with `2>/dev/null`.
+- **Fixes**: `system.bash` shellcheck-clean (`upgrade`/`newrecs` forward arguments, `print_distro_logo` printf), `BAT_THEME` typo (`${BAT_THEME:AyuDark}` left it empty), `MANWIDTH` and `EDITOR` fallbacks, `stty` only on a terminal.
+- **Docs**: rewrote `modularshell/README.md` and `DOCUMENTATION.md`, updated the man page, MODULES.md and TROUBLESHOOTING.md.
+- **Tests**: `test_modularshell.bats`, `test_text_mods.bats`, `test_user_functions.bats`, `test_system_functions.bats`.
+- **Left alone on purpose**: the `ls | less` aliases.

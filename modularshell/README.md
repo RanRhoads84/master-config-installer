@@ -6,42 +6,63 @@ A smooth, modular Bash configuration framework that makes your shell experience 
 
 ## ✨ Features
 
-- **Modular Design**: Clean separation of concerns with individual files for aliases, functions, and prompt modules.
-- **FZF Integration**: Fuzzy finding for files and processes.
-- **Git-Aware Prompt**: Shows the current branch and status in your prompt.
-- **Extensive Aliases**: Productivity shortcuts for common tasks.
-- **Archive Extraction**: Universal `extract` helper for every archive format.
-- **System Functions**: Quick system info, colored man pages, and more.
-- **Extension Ready**: Pairs with other CSI modules for theming, vim config, and optional tooling.
+- **Modular Design**: One file per concern (aliases, prompt, fzf, bat, functions), loaded in order from `~/.config/bash`.
+- **FZF Integration**: Fuzzy file and process pickers (`vf`, `fkill`) plus the stock fzf key bindings.
+- **Git-Aware Prompt**: Current branch and a dirty marker, with colors wrapped so readline measures the line correctly.
+- **Distro-Neutral Package Helpers**: `install`, `search`, `update`, `upgrade`, `remove`, `info` and friends map onto apt, dnf, pacman (with an AUR helper), zypper, apk and xbps.
+- **Built-in Help**: `als` searches aliases, `shelp` browses every alias and function.
+- **Safe Reloads**: `source ~/.bashrc` does not stack `PATH` entries or the history hook.
+- **Visible Errors**: a module that fails to load is reported with its path, never silently skipped.
 
 ## 📦 Installation
 
 ### Recommended: Install via ModularConfig Suite
 
-The ModularConfig Suite optional tools menu (`setup/optional_tools.sh`) features ModularShell as its prioritized shell configuration helper. Run the installer and pick **ModularShell** from the helper list:
+Run the main installer and pick **ModularShell** in the Setup & Configuration menu:
 
 ```bash
-./setup/optional_tools.sh
-# Choose the ModularConfig helper menu and select "ModularShell".
+./install.sh --dry-run     # preview first
+./install.sh
 ```
 
-This path ensures the installer runs inside the repo and keeps the `modularshell` directory in sync with the suite.
+The main installer only wraps `modularshell/install.sh`, so both routes do exactly the same thing.
 
 ### Direct Install
 
-If you prefer to install from the workspace directly:
-
 ```bash
 cd modularshell
-./install.sh
+./install.sh --dry-run     # print what would change, change nothing
+./install.sh               # asks once, then installs
 source ~/.bashrc
 ```
 
-The installer backs up your existing `~/.bashrc` before replacing it, so you can restore your launcher if needed.
+| Flag | Effect |
+|------|--------|
+| `--yes` | No prompts at all. The optional tool installs are declined. |
+| `--no-confirm` | Skip only the "Continue?" question. |
+| `--dry-run` | Print every change and make none. |
+
+`MODULARSHELL_INSTALL_CMD` overrides the package install command (the main installer uses this to pass its AUR-aware one). Without a terminal and without `--yes`, the installer cancels instead of guessing.
+
+### What the installer does
+
+1. Checks its source files exist (before it moves anything).
+2. **Moves** your old `~/.config/bash` to `~/.config/bash.backup.<timestamp>/` and your old `~/.bashrc` into that folder as `.bashrc.home`. Nothing is deleted. A fresh machine gets no backup folder.
+3. Copies the modules and `libs/` to `~/.config/bash`, and installs `bashrc.example` as `~/.bashrc`.
+4. Creates `~/.bashrc.local` from `bashrc.local.example` only if you don't have one. An existing one is never touched.
+5. Installs the man page to `~/.local/share/man`.
+6. Offers fzf, ripgrep and eza, and bat (which also deploys `bat.bash`).
+
+### Restoring your old setup
+
+```bash
+backup=$(ls -d ~/.config/bash.backup.* | tail -1)   # newest backup
+rm -rf ~/.config/bash
+mv "$backup" ~/.config/bash
+mv ~/.config/bash/.bashrc.home ~/.bashrc
+```
 
 ### Manual Page
-
-After installation, you can read the manual page with:
 
 ```bash
 man modularshell
@@ -50,65 +71,82 @@ man modularshell
 ## 🗂️ Structure
 
 ```
+~/.bashrc                 # bootstrap: shell options, history, PATH helpers, module loader
+~/.bashrc.local           # yours: API keys, PATH additions, machine settings (never overwritten)
 ~/.config/bash/
-├── aliases.bash        # Command shortcuts
-├── libs/               # Shared color helpers
-├── prompt.bash         # Custom prompt with git branch
-├── keybinds.bash       # Keyboard shortcuts
-├── fzf.bash            # FZF configuration
+├── aliases.bash          # command shortcuts (eza arrays, git, editors)
+├── bat.bash              # bat theme and aliases (only installed when bat is present)
+├── fzf.bash              # fzf defaults, vf, fkill
+├── keybinds.bash         # readline bindings (all commented out by default)
+├── prompt.bash           # prompt with git branch
+├── libs/                 # shared helpers; text_mods.bash is the color layer
 └── functions/
-    ├── system.bash     # System utilities
-    └── utils.bash      # General utilities
+    ├── help.bash         # als, shelp
+    ├── system.bash       # package helpers, sysinfo, myip, psg
+    └── user.bash         # mkcd, extract, calc, backup, wake, repo-sync, ...
 ```
+
+Main files load first (alphabetical), then `functions/`.
 
 ## 🎯 Core Functions
 
-### Utility Functions
 ```bash
-mkcd directory        # Create and enter directory
-extract file.tar.gz   # Extract any archive type
-backup file.txt       # Create timestamped backup
-calc 2+2             # Quick calculations
-sysinfo              # Display system information
+mkcd dir              # create and enter a directory
+extract file.tar.gz   # extract almost any archive
+backup file.txt       # timestamped copy of a file or directory
+calc 2+2              # quick calculator (python3, or bc)
+pwd-gen 20 'a-z0-9'   # random password: length, character set
+path                  # PATH, one entry per line
+dirsize [dir]         # size of a directory
+hgrep term            # search history
+sysinfo               # system summary
+myip                  # internal and external IP
+install pkg           # install with whatever package manager this machine has
+als git / shelp git   # search aliases and functions
+vf / fkill            # fuzzy open a file / kill a process
+wake nas              # wake-on-LAN, hosts come from ~/.bashrc.local
+repo-sync             # sync your GitHub forks with the gh CLI
 ```
 
 ## ⚙️ Configuration
 
 ### Customization
 
-Drop custom files into `~/.config/bash/`:
+Drop a `.bash` file into `~/.config/bash/` (or `functions/`). It loads on the next shell start. A file that fails to load prints bash's own error plus `⚠ Warning: Error loading <path>`.
 
-1. Create a module: `~/.config/bash/custom.bash`
-2. It is automatically sourced the next time a shell starts.
+### Local Overrides: `~/.bashrc.local`
 
-### Local Overrides
-
-Create `~/.bashrc.local` for machine-specific tweaks:
+Machine-specific settings and secrets go here. It is sourced last, and the repo ignores it. Start from the template the installer copies, `bashrc.local.example`:
 
 ```bash
-# ~/.bashrc.local
-export CUSTOM_VAR="value"
-alias myalias="command"
+# API keys: keep them here, never in the repo
+export ANTHROPIC_API_KEY="..."
+
+# PATH: use the helpers from ~/.bashrc. They skip missing directories and
+# duplicates, so reloading with `source ~/.bashrc` stays clean.
+path_prepend "$HOME/.cargo/bin" "$HOME/.local/bin"
+path_append  /opt/nvim-linux-x86_64/bin
+
+# Wake-on-LAN hosts for `wake <name>` (format: "ip mac")
+declare -A users=(
+    ["nas"]="192.168.1.10 aa:bb:cc:dd:ee:ff"
+)
 ```
 
-### Integration with ModularConfig Suite
+### Colors
 
-ModularShell works seamlessly with the modular helpers in this workspace:
-
-- **Other CSI modules** – The optional tools menu can fetch external helper bundles (browsers, editors) and theming assets without duplication.
+`libs/text_mods.bash` provides `RED`, `BRIGHT_CYAN`, `BG_YELLOW`, `BOLD`, `NC` and the other names the installers use, all built with `tput`. It also loads the full 256-color palette (`color_setaf.bash`) and the text modifiers (`mod_setaf.bash`). Values are empty under `NO_COLOR`, an unset or `dumb` `TERM`, or a missing `tput`, so sourcing never fails.
 
 ## 🚀 Key Bindings
 
-- **Ctrl+L**: Clears the terminal.
-- **↑ / ↓**: Searches command history.
-- **Ctrl+R**: Reverse history search (FZF integration if available).
+`keybinds.bash` ships with every binding commented out, so ModularShell adds none of its own. You get bash's defaults, plus fzf's when fzf is installed: **Ctrl+R** (history), **Ctrl+T** (files), **Alt+C** (directories).
 
 ## 📋 Requirements
 
 - Bash 4.0+
-- Optional helpers: `fzf`, `ripgrep`, `eza`/`exa`, `xclip`/`wl-clipboard`
+- Optional: `fzf`, `ripgrep`, `eza`/`exa`, `bat`, `fd`, `fastfetch`, `dysk` (the `df` alias), `uv` (the `py` alias), `wakeonlan` (for `wake`), `gh` (for `repo-sync`)
 
-Install optional helpers with the built-in `install_tools` function.
+The installer offers fzf, ripgrep, eza and bat. Later, `install_tools` installs just fzf and ripgrep with your package manager.
 
 ## 🤝 Contributing
 
@@ -116,7 +154,7 @@ Contributions and fixes can be made inside this repository:
 
 1. Fork `master-config-installer`.
 2. Create a feature branch.
-3. Test with `./modularshell/install.sh`.
+3. Test with `./modularshell/install.sh --dry-run`, then `bats tests/bats/` from the repo root.
 4. Submit a pull request describing the change.
 
 ## 📝 License

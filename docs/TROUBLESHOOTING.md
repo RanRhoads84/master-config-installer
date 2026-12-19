@@ -52,6 +52,17 @@ If it fails:
 - run `vim-config/depends.sh` alone to isolate a package problem, or `vim-config/install.sh --no-deps` to isolate a config or plugin problem
 - see `vim-config/README.md` for per-symptom fixes (coc.nvim build, hexokinase, `~/.vimrc`)
 
+## ModularShell step fails
+
+The step runs `modularshell/install.sh` (the same script you can run directly).
+
+- Preview without changing anything: `modularshell/install.sh --dry-run`.
+- Your old `~/.config/bash` and `~/.bashrc` are moved, never deleted, to
+  `~/.config/bash.backup.<timestamp>/` (the old `.bashrc` as `.bashrc.home`). See
+  `modularshell/DOCUMENTATION.md` for the restore steps.
+- A module that fails to load at shell start prints `Warning: Error loading <path>` after bash's own error message.
+- With no terminal and no `--yes`, the installer cancels instead of installing.
+
 ## Getting more detail
 
 Use the trace harness:

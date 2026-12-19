@@ -15,7 +15,7 @@
 # export BAT_THEME="${BAT_THEME:-AyuDark}"
 # export BAT_THEME_DARK="${BAT_THEME_DARK:-TwoDark}"
 # export BAT_THEME_LIGHT="${BAT_THEME_LIGHT:-GitHub}"
-export BAT_THEME="${BAT_THEME:AyuDark}"
+export BAT_THEME="${BAT_THEME:-AyuDark}"
 
 # ============================================================================
 # STYLE AND PAGER

@@ -1,263 +1,162 @@
-# ModularShell Complete Documentation
+# ModularShell Reference
 
-## What Was Done - Session Summary
+Reference for the files, commands and behavior of ModularShell. For installation
+and a short tour, see [README.md](README.md). Inside the shell, `als [term]` and
+`shelp [term]` always show the live alias and function lists.
 
-### Initial State
-- Started with a monolithic 600+ line `.bashrc` file
-- Functions, aliases, and configurations all mixed together
-- Difficult to maintain and modify
-
-### Key User-Driven Improvements
-- Simplified installer integration for multi-project scenarios
-- Removed obsolete legacy bashrc in favor of dedicated ModularShell project
-
-### Transformation Process
-
-1. **Backed up original `.bashrc`**
-   - Created timestamped backup before any changes
-
-2. **Created modular structure** at `~/.config/bash/`
-   - Split configuration into logical, maintainable files
-   - Each file has a single responsibility
-
-3. **Enhanced existing functions**
-   - Focused on shell configuration framework
-
-4. **Improved function design**
-   - Enhanced shell configuration and utility functions
-
-5. **Created GitHub project structure**
-   - Organized for easy distribution and installation
-   - Added comprehensive README with examples
-   - Created automated installer script with skip confirmation support
-   - Added `.gitignore` for common files
-   - Integrated with ModularConfig Suite ecosystem as option #1
-
-6. **Integration improvements**
-   - Added ModularShell to `setup/optional_tools.sh` as a prioritized option
-   - Simplified multi-installer approach based on user feedback
-   - Removed obsolete legacy bashrc directory
-   - Enhanced cross-project documentation and references
-
-## Complete File Structure
+## File Structure
 
 ```
+~/.bashrc                 # bootstrap (from modularshell/bashrc.example)
+~/.bashrc.local           # yours; created from bashrc.local.example, never overwritten
 ~/.config/bash/
-├── aliases.bash          # All command shortcuts
-├── libs/                 # Shared color helpers
-├── prompt.bash           # Git-aware prompt configuration  
-├── keybinds.bash         # Keyboard shortcuts
-├── fzf.bash              # FZF fuzzy finder setup
+├── aliases.bash          # command shortcuts
+├── bat.bash              # bat theme and aliases (installed only when bat exists)
+├── fzf.bash              # fzf defaults, vf, fkill
+├── keybinds.bash         # readline bindings, all commented out
+├── prompt.bash           # prompt and git branch helper
+├── libs/                 # shared helpers (text_mods.bash, color_setaf.bash, ...)
 └── functions/
-    ├── system.bash       # System utilities
-    └── utils.bash        # General utilities
+    ├── help.bash         # als, shelp
+    ├── system.bash       # package helpers, sysinfo, myip, psg, ...
+    └── user.bash         # mkcd, extract, calc, backup, wake, repo-sync, ...
 ```
 
-## All Available Commands
+Load order: `~/.bashrc` sets shell options, history and the `PATH` helpers, then
+sources `~/.config/bash/*.bash` (alphabetical), then `functions/*.bash`, then
+completion, the welcome text, and finally `~/.bashrc.local`. A file that fails to
+load prints bash's own error followed by `⚠ Warning: Error loading <path>`.
 
-### Aliases
+## Aliases
 
-#### Navigation
-- `..` - Go up one directory
-- `...` - Go up two directories
-- `....` - Go up three directories
-- `~` - Go to home directory
-- `-` - Go to previous directory
+Run `als` for the live list; these are the groups in `aliases.bash`.
 
-#### File Listing (with eza/exa fallback)
-- `l` - Detailed list
-- `ls` - List with icons
-- `ll` - Long list with all files
-- `la` - List all including hidden
-- `lt` - Tree view (2 levels)
-- `lh` - List by modification time
+| Group | Aliases |
+|-------|---------|
+| Navigation | `..`, `...`, `....`, `-` (cd -) |
+| Listing | `l`, `ls`, `la`, `lt`, `ltt`, `L`, `ll` via `eza` (flags kept in the `EZA_*` arrays at the top of the file); `exa` and plain `ls` fallbacks |
+| File operations | `cp -iv`, `mv -iv`, `rm -Iv`, `mkdir -p` |
+| System info | `biggest`, `df` (dysk), `free`, `mem`, `cpu` |
+| Network | `myip`, `ports`, `listening` |
+| Git | `g`, `gs`, `gaa` (add), `ga` (add -A), `gcm` (commit), `gc` (commit -m), `gp`, `gpu`, `gpl`, `gco`, `gb`, `gd`, `gl`, `gclone` |
+| Config files | `bashrc`, `bashlocal`, `vimrc`, `config-bash`, `reload-bash` |
+| Directory shortcuts | `gvim`, `gbash`, `gconfig`, `gdown`, `gdoc`, `gvid` |
+| Utilities | `x`, `c`, `h`, `j`, `which`, `now`, `week`, `grep` (color), `k9`, `killall`, `ff`, `py` (uv run), `python`, `codeburn` |
+| bat (when installed) | `cat`, `catp`, `bless`, `bn`, `bshow`, `batlog`, and bat-extras aliases where those binaries exist |
 
-#### File Operations
-- `cp` - Copy with confirmation
-- `mv` - Move with confirmation
-- `rm` - Remove with confirmation
-- `mkdir` - Create directory with parents
+`ls`, `lt`, `ltt`, `L` and `ll` pipe through `less`. Use `command ls` or `eza`
+directly when you need to pipe the listing elsewhere.
 
-#### System Info
-- `df` - Disk free (human readable)
-- `du` - Disk usage (human readable)
-- `free` - Memory info (human readable)
-- `ps` - Process tree
-- `psg` - Process grep
-- `top` - Uses btop/htop if available
-- `mem` - Top 5 memory consumers
-- `cpu` - Top 5 CPU consumers
+## Functions
 
-#### Network
-- `myip` - Show local and external IP
-- `ports` - Show open ports
-- `listening` - Show listening services
+### `functions/user.bash`
 
-#### Package Management (Debian/Ubuntu)
-- `install` - apt install shortcut
-- `search` - apt search shortcut
-- `update` - apt update
-- `upgrade` - Full system upgrade
-- `remove` - apt remove
-- `autoremove` - Clean unused packages
+| Function | Does |
+|----------|------|
+| `mkcd <dir>` | Create a directory and enter it |
+| `pwd-gen [len] [chars]` | Random password; default 12 characters |
+| `path` | Print `PATH`, one numbered entry per line |
+| `dirsize [dir]` | Size of a directory |
+| `hgrep <term>` | Search command history |
+| `extract <file>` | Extract tar.gz/bz2/xz, zip, rar, 7z, gz, bz2, Z and more |
+| `calc <expr>` | Calculator (python3, or bc as a fallback) |
+| `backup <path>` | Timestamped copy: `name.<YYYYMMDD_HHMMSS>.bak` |
+| `wake <name>` | Wake-on-LAN for a host in the `users` array (see below) |
+| `repo-sync` | Sync your GitHub forks with `gh repo sync` |
 
-#### Git Shortcuts
-- `g` - git
-- `gs` - git status
-- `ga` - git add
-- `gaa` - git add all
-- `gc` - git commit
-- `gcm` - git commit with message
-- `gp` - git push
-- `gpu` - git push upstream main
-- `gpl` - git pull
-- `gco` - git checkout
-- `gb` - git branch
-- `gd` - git diff
-- `gl` - git log (decorated)
-- `gclone` - git clone
+`wake` reads the `users` array, which ships empty. Define your hosts in
+`~/.bashrc.local`, in the format `["name"]="ip mac"`, so addresses stay out of the repo:
 
-#### Editors
-- `v` - nvim
-- `vv` - nvim current directory
-- `e` - micro editor
-- `n` - nano
+```bash
+declare -A users=(
+    ["nas"]="192.168.1.10 aa:bb:cc:dd:ee:ff"
+)
+```
 
-#### Config Files
-- `bashrc` - Edit .bashrc
-- `reload` - Reload .bashrc
-- `zshrc` - Edit .zshrc
-- `vimrc` - Edit .vimrc
-- `nvimrc` - Edit nvim config
-- `tmuxconf` - Edit tmux config
+### `functions/system.bash`
 
-#### Directory Shortcuts
-- `g.` - Go to ~/.config
-- `gd` - Go to Downloads
-- `gD` - Go to Documents
-- `gv` - Go to Videos
-- `gdw` - Go to DWM config
-- `gds` - Go to slstatus config
-- `remake` - Rebuild DWM/suckless tools
+| Function | Does |
+|----------|------|
+| `pkg_init` | Detects the package manager and defines the wrappers below (runs at startup) |
+| `install`, `remove`, `search`, `info` | Install, remove, search, show a package |
+| `update`, `upgrade`, `uplist`, `autoremove` | Refresh, upgrade, list upgradable, remove unused. `upgrade` passes its arguments through |
+| `newrecs`, `refresh`, `patches` | zypper only |
+| `install_tools` | Install fzf and ripgrep if missing |
+| `psg <name>` | Grep the process list |
+| `sysinfo`, `system_overview` | System summaries |
+| `myip` | Internal and external IP address |
+| `print_distro_logo` | `fastfetch` logo, or a one-line notice if it is missing |
+| `command_exists <cmd>` | Is a command on `PATH` |
 
-#### Utilities
-- `x` - exit
-- `c` - clear
-- `h` - history
-- `j` - jobs list
-- `which` - type -a
-- `now` - Current datetime
-- `week` - Week number
-- `grep/egrep/fgrep` - With color
-- `biggest` - Largest directories
-- `k9` - kill -9
-- `killall` - verbose killall
-- `untar` - Extract tar
-- `ungz` - Extract tar.gz
-- `unbz2` - Extract tar.bz2
-- `weather` - Weather for Thonotosassa
-- `ff` - fastfetch/neofetch
+Supported package managers: apt, dnf, pacman (uses yay or paru when present), zypper, apk, xbps.
 
-### Functions
+### `functions/help.bash`
 
-#### Utility Functions
+- `als [term]`: search aliases; fzf picker when no term is given and fzf exists.
+- `shelp [--aliases|--functions] [term]`: browse aliases and functions, with sections.
 
-**Directory Operations:**
-- `mkcd <dir>` - Create directory and enter it
+Both honor `NO_COLOR`.
 
-**Backup:**
-- `backup <file>` - Create timestamped backup
+### Others
 
-**Archive Extraction:**
-- `extract <file>` - Universal extractor for:
-  - tar.bz2, tar.gz, tar.xz
-  - bz2, rar, gz, tar
-  - tbz2, tgz, zip, Z, 7z
-
-**Search:**
-- `hgrep <term>` - Search command history
-
-**Info:**
-- `dirsize [dir]` - Get directory size
-- `calc <expr>` - Quick calculator
-- `path` - Show PATH formatted
-- `sysinfo` - System information summary
-
-**Tools:**
-- `command_exists <cmd>` - Check if command exists
-- `install_tools` - Install fzf and ripgrep
-
-**FZF Functions (if installed):**
-- `vf` - Find and edit file with preview
-- `fkill` - Kill process interactively
-
-**Enhanced:**
-- `man` - Colored man pages
+- `fzf.bash`: `vf` (pick files with a bat preview and open them in `$EDITOR`), `fkill [signal]` (pick processes to kill).
+- `bat.bash`: `help <cmd>` renders `<cmd> --help` through bat. It shadows bash's builtin `help`; use `builtin help` for the original.
 
 ## Shell Options
 
-The configuration enables:
-- `histappend` - Append to history file
-- `checkwinsize` - Update LINES/COLUMNS
-- `cdspell` - Correct cd typos
-- `dirspell` - Correct directory typos
-- `autocd` - cd by typing directory name
-- `globstar` - ** recursive matching
-- `nocaseglob` - Case-insensitive globbing
-- `extglob` - Extended pattern matching
+`~/.bashrc` enables `histappend`, `checkwinsize`, `cdspell`, `dirspell`, `autocd`,
+`globstar`, `nocaseglob` and `extglob`, and runs `stty -ixon` on terminals so Ctrl+S
+and Ctrl+Q no longer freeze output.
 
-## History Configuration
+## History
 
-- Size: 10,000 commands in memory
-- File: 20,000 commands saved
-- Ignores duplicates and common commands
-- Timestamps on all history entries
-- Immediate history writing
+- 10,000 commands in memory, 20,000 saved; duplicates and common commands ignored; timestamps on.
+- Every prompt runs `history -a; history -c; history -r`, so shells share history immediately.
+  The hook is added once, so reloading does not stack copies.
 
-## Environment Variables
+## Environment
 
-- `PATH` - Includes ~/scripts, ~/.local/bin, Go, Cargo
-- `EDITOR` - Smart detection (nvim > vim > micro > nano)
-- `LESS` - Better defaults with color support
-- `LANG/LC_ALL` - UTF-8 encoding
+- `EDITOR`/`VISUAL`: `vim`, falling back to `vi`, then `nano`.
+- `PATH`: managed in `~/.bashrc.local` with `path_prepend` and `path_append`. They skip
+  missing directories and entries already present, so `source ~/.bashrc` is safe to repeat.
+- `LESS`, `LANG`, `LC_ALL`: sensible defaults (UTF-8 locale when available).
+- `MANWIDTH`: terminal width, 80 without a terminal (set by `bat.bash`).
 
 ## Key Bindings
 
-- **Ctrl+L** - Clear screen
-- **↑/↓** - Search command history
-- **Ctrl+R** - Reverse search (enhanced with FZF)
+`keybinds.bash` ships with all bindings commented out, so ModularShell adds none. With
+fzf installed you get its defaults: Ctrl+R (history), Ctrl+T (files), Alt+C (directories).
+Uncomment lines in `keybinds.bash` to add, for example, history search on the arrow keys.
 
-## Prompt Features
+## Prompt
 
-- Shows current time
-- Username (red "-ssh" indicator for SSH sessions)
-- Hostname
-- Current directory
-- Git branch (when in git repo)
-- Colored components for readability
+Date and time, user (with `-ssh` in red over SSH), host, working directory and the git
+branch with `*` when the tree is dirty. Every color is wrapped in `\[ \]` so readline
+measures the prompt correctly and long lines wrap and edit cleanly.
+
+## Colors
+
+`libs/text_mods.bash` is the color layer the installers and your own scripts can source:
+`RED`, `BRIGHT_CYAN`, `BG_YELLOW`, `BOLD`, `DIM`, `NC`, `NO_BOLD`, and so on. Values
+come from `tput`, so they follow `$TERM`. It also loads all 256 colors
+(`color_setaf.bash`, names like `GREY50` and `BG_DARK_ORANGE`) and the modifiers in
+`mod_setaf.bash`. Under `NO_COLOR`, with `TERM` unset or `dumb`, or without `tput`, every
+variable is defined but empty, and sourcing never fails under `set -e`.
 
 ## Installation
 
-The installer (`install.sh`) performs:
-1. Backs up existing configuration
-2. Creates directory structure
-3. Copies all module files
-5. Optionally installs recommended tools
-6. Supports multiple package managers (apt, dnf, pacman, zypper)
-
-Manual page:
-`man modularshell`
+See [README.md](README.md#-installation). In short: `./install.sh [--yes] [--no-confirm]
+[--dry-run]`. The installer moves your old `~/.config/bash` and `~/.bashrc` into
+`~/.config/bash.backup.<timestamp>/` (the old `.bashrc` as `.bashrc.home`), installs the
+new files, seeds `~/.bashrc.local` from the template only if it is missing, and installs
+the man page. The main installer (`./install.sh` at the repo root) runs this same script.
 
 ## Customization
 
-### Adding Custom Modules
-Create new `.bash` files in `~/.config/bash/` - they're auto-loaded
-
-### Machine-Specific Settings
-Create `~/.bashrc.local` for local overrides
-
-### Modify Existing Functions
-Edit individual files in `~/.config/bash/functions/`
+- **New module:** add a `.bash` file to `~/.config/bash/` or `~/.config/bash/functions/`.
+- **Machine settings and secrets:** `~/.bashrc.local`. It is gitignored in this repo; the tracked
+  template is `modularshell/bashrc.local.example`.
+- **Change a function:** edit the file under `~/.config/bash/functions/`.
 
 ## Project Info
 
@@ -265,47 +164,21 @@ Edit individual files in `~/.config/bash/functions/`
 - **Repository**: https://codeberg.org/justaguylinux/master-config-installer
 - **License**: MIT
 
-## Technical Details
-
-### Requirements
-- Bash 4.0+ (for associative arrays and modern features)
-- Linux/Unix-like system
-- Optional: fzf, ripgrep, eza/exa, xclip/wl-clipboard
-
-### Compatibility
-- Debian/Ubuntu (primary target)
-- Should work on most Linux distributions
-- macOS compatible with minor adjustments
-- WSL compatible
-
-### Performance
-- Modular loading (~100ms typical startup)
-- Lazy loading for optional features
-- Efficient history management
-- Minimal external dependencies
-
 ## Troubleshooting
 
-### If bashrc doesn't load
-```bash
-source ~/.bashrc
-```
+| Symptom | Fix |
+|---------|-----|
+| `⚠ Warning: Error loading <path>` at startup | Bash printed the reason on the line above it. Fix or delete that file. |
+| Config does not load | `source ~/.bashrc`; confirm `~/.config/bash` exists. |
+| `PATH` has duplicate entries | Replace `export PATH="dir:$PATH"` in `~/.bashrc.local` with `path_prepend dir`. |
+| `wake: No wake hosts configured` | Define the `users` array in `~/.bashrc.local`. |
+| Colors look wrong or are missing | Check `echo $TERM`; `NO_COLOR` disables all colors. |
+| `man modularshell` not found | Add `~/.local/share/man` to `MANPATH`. |
 
-### If commands not found
-Check PATH includes config directory:
-```bash
-echo $PATH
-```
+### Restore your old setup
 
-### To restore original config
-The installer moves (not copies) your old files into one timestamped folder.
-Your old `~/.bashrc` is inside it as `.bashrc.home`; `~/.bashrc.local` is never touched:
 ```bash
 ls -d ~/.config/bash.backup.*
-```
-
-### To uninstall
-```bash
 backup=$(ls -d ~/.config/bash.backup.* | tail -1)   # newest backup
 rm -rf ~/.config/bash
 mv "$backup" ~/.config/bash
@@ -313,15 +186,9 @@ mv ~/.config/bash/.bashrc.home ~/.bashrc
 source ~/.bashrc
 ```
 
-## What Makes ModularShell Special
+## Technical Details
 
-1. **Modular** - Easy to maintain and extend
-2. **Non-destructive** - Always backs up existing config
-3. **Smart defaults** - Works out of the box
-4. **Feature-rich** - Comprehensive shell utilities and functions
-5. **Well-documented** - Clear examples and help
-6. **Community-focused** - Built for sharing and customization
-
----
-
-This documentation serves as a complete reference for ModularShell functionality and can be used to continue development even in a new session.
+- Requires Bash 4.0+ (associative arrays) on Linux. macOS and WSL work with minor adjustments.
+- Optional: fzf, ripgrep, eza/exa, bat, fd, fastfetch, dysk, uv, wakeonlan, gh.
+- Tests: `bats tests/bats/test_modularshell.bats` (installer, reload, load errors),
+  `test_text_mods.bats`, `test_user_functions.bats`, `test_system_functions.bats`, `test_help.bats`.

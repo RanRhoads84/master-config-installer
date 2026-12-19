@@ -1,4 +1,4 @@
-.TH MODULARSHELL 7 "2025-12-27" "ModularConfig Suite" "Miscellaneous"
+.TH MODULARSHELL 7 "2026-12-18" "ModularConfig Suite" "Miscellaneous"
 .SH NAME
 modularshell \- modular Bash configuration framework
 .SH SYNOPSIS
@@ -10,22 +10,40 @@ modularshell \- modular Bash configuration framework
 ModularShell is a modular Bash configuration layout used by the ModularConfig
 Suite. It installs a structured set of Bash files under
 .I ~/.config/bash
-and replaces
+and installs a
 .I ~/.bashrc
-to source them. It provides aliases, prompt helpers, key bindings, and utility
-functions intended for interactive shell use.
+that loads them. It provides aliases, a git-aware prompt, fzf helpers, package
+manager wrappers and utility functions intended for interactive shell use.
 .SH INSTALLATION
 From the module directory, run:
 .B ./install.sh
 .PP
-For non-interactive runs:
-.B ./install.sh --yes
+Options:
+.TP
+.B \-\-yes
+No prompts at all. The optional tool installs are declined.
+.TP
+.B \-\-no\-confirm
+Skip only the "Continue?" confirmation.
+.TP
+.B \-\-dry\-run
+Print every change and make none.
 .PP
-The installer backs up the existing
-.I ~/.bashrc
-and
+The main installer runs the same script. Without a terminal and without
+.BR \-\-yes ,
+the installer cancels.
+.PP
+The installer moves, and does not delete, existing files. The old
 .I ~/.config/bash
-before installing.
+becomes
+.I ~/.config/bash.backup.<timestamp>/
+and the old
+.I ~/.bashrc
+is placed inside that folder as
+.IR .bashrc.home .
+An existing
+.I ~/.bashrc.local
+is never touched.
 .SH FILES
 .TP
 .I ~/.config/bash/
@@ -38,13 +56,22 @@ Alias definitions.
 Prompt configuration with git integration.
 .TP
 .I ~/.config/bash/keybinds.bash
-Key bindings for readline.
+Readline key bindings (all commented out by default).
 .TP
 .I ~/.config/bash/fzf.bash
 FZF integration (optional).
 .TP
+.I ~/.config/bash/bat.bash
+bat theme and aliases. Installed only when bat is present.
+.TP
+.I ~/.config/bash/libs/
+Shared helpers. \fBtext_mods.bash\fR provides color variables built with tput.
+.TP
 .I ~/.config/bash/functions/system.bash
-System helpers and convenience functions.
+Package manager wrappers and system helpers.
+.TP
+.I ~/.config/bash/functions/user.bash
+Personal utility functions (mkcd, extract, calc, backup, wake, ...).
 .TP
 .I ~/.config/bash/functions/help.bash
 Alias search (\fBals\fR) and shell help browser (\fBshelp\fR).
@@ -53,7 +80,8 @@ Alias search (\fBals\fR) and shell help browser (\fBshelp\fR).
 Bootstrap file installed by the module.
 .TP
 .I ~/.bashrc.local
-Optional local overrides sourced by the bootstrap.
+Machine-specific settings and secrets, sourced last. Created from a template
+only if missing, and never overwritten.
 .SH FUNCTIONS
 Common helpers include:
 .TP
@@ -69,11 +97,42 @@ Create a timestamped backup of a file or directory.
 .B calc
 Evaluate a math expression (python3 or bc).
 .TP
+.B pwd\-gen
+.RI [ length ]
+.RI [ chars ]
+Print a random password (default 12 characters).
+.TP
+.B wake
+.I name
+Send a wake-on-LAN packet to a host from the
+.B users
+array, defined in
+.I ~/.bashrc.local
+as
+.BR """name"" = ""ip mac""" .
+.TP
+.B repo\-sync
+Sync forked GitHub repositories with the gh CLI.
+.TP
 .B sysinfo
 Print basic system information.
 .TP
+.B install, remove, search, info, update, upgrade
+Package manager wrappers for apt, dnf, pacman (with yay or paru), zypper, apk
+and xbps.
+.TP
 .B install_tools
-Install recommended CLI tools (fzf, ripgrep) using the detected package manager.
+Install fzf and ripgrep if they are missing.
+.TP
+.B vf, fkill
+Fuzzy-pick files to open, or processes to kill (requires fzf).
+.TP
+.B path_prepend, path_append
+Add directories to PATH once. Missing directories and entries already present
+are skipped, so re-sourcing
+.I ~/.bashrc
+does not duplicate PATH. Use them in
+.IR ~/.bashrc.local .
 .SH ALIAS SEARCH AND HELP
 .TP
 .B als
@@ -130,25 +189,41 @@ Respects the
 .B NO_COLOR
 environment variable.
 .SH KEY BINDINGS
-.TP
-.B Ctrl+L
-Clear the screen.
-.TP
-.B Up/Down
-Search command history.
+ModularShell defines none of its own; the entries in
+.I keybinds.bash
+are commented out. With fzf installed you get its defaults:
 .TP
 .B Ctrl+R
-Reverse history search (enhanced with fzf when available).
+Fuzzy history search.
+.TP
+.B Ctrl+T
+Fuzzy file picker.
+.TP
+.B Alt+C
+Fuzzy directory picker.
 .SH ENVIRONMENT
 .TP
 .B EDITOR
-Auto-selected editor (nvim, vim, micro, or nano).
+vim, falling back to vi, then nano.
 .TP
 .B PATH
-Extended with common user tool locations.
+Managed in
+.I ~/.bashrc.local
+with
+.B path_prepend
+and
+.BR path_append .
+.TP
+.B NO_COLOR
+When set, all color variables are empty and
+.B als
+and
+.B shelp
+print plain text.
 .SH OPTIONAL TOOLS
-FZF and ripgrep are recommended. Prompt and file listing aliases integrate
-with eza/exa when available.
+FZF and ripgrep are recommended. File listing aliases integrate with eza/exa,
+and bat.bash with bat, when available. The df alias uses dysk, py uses uv, wake
+needs wakeonlan and repo-sync needs gh.
 .SH NOTES
 If
 .BR man (1)
