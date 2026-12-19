@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Template for ~/.bashrc.local: machine-specific settings and secrets.
+# Copy to ~/.bashrc.local and fill in. The repo ignores **/.bashrc.local, so the
+# real file never gets committed. Keep real keys out of this template.
+
+###### API Keys ######
+
+# export NVIDIA_API_KEY=""
+# export ANTHROPIC_API_KEY=""
+# export HF_TOKEN=""
+
+###### PATH additions ######
+
+# Bun
+export PATH="$HOME/.cache/.bun/bin:$PATH"
+# Rust: binaries installed with `cargo install`
+export PATH="$HOME/.cargo/bin:$PATH"
+# Go: the go toolchain (go, gofmt) from the official tarball install
+export PATH="/usr/local/go/bin:$PATH"
+# User-local programs (pipx, uv tool installs, and other per-user installers)
+export PATH="$HOME/.local/bin:$PATH"
+# Your personal scripts
+export PATH="$HOME/scripts:$PATH"
+# Neovim tarball install
+# export PATH="$PATH:/opt/nvim-linux-x86_64/bin"
+
+###### MISC. Environment Variables ######
+
+# Bash completion for uv
+command -v uv >/dev/null 2>&1 && eval "$(uv generate-shell-completion bash)"
+
+# GPU order for llama.cpp (find UUIDs with:
+#   nvidia-smi --query-gpu=index,name,uuid --format=csv)
+# export CUDA_VISIBLE_DEVICES=GPU-<uuid-0>,GPU-<uuid-1>
+
+# Fuzzy Finder
+export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow"
+
+# bat as the man pager
+# eval "$(batman --export-env)"
+
+# nvm (Node Version Manager)
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+###### Aliases ######
+
+alias claude-yolo='claude --dangerously-skip-permissions'
+
+# Run Claude Code against a local LLM server
+# alias local-claude='ANTHROPIC_BASE_URL="http://localhost:8081" ANTHROPIC_AUTH_TOKEN="<token>" claude'
+
+###### Wake-on-LAN hosts (used by wake <name>) ######
+
+# declare -A users=(
+#     ["nas"]="192.168.1.10 aa:bb:cc:dd:ee:ff"
+#     ["desktop"]="192.168.1.20 11:22:33:44:55:66"
+# )

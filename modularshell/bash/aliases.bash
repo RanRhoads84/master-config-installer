@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Bash aliases
 
 # ============================================================================
 # NAVIGATION
@@ -12,16 +11,45 @@ alias -- -='cd -'
 # ============================================================================
 # LS VARIANTS
 # ============================================================================
-# --sort=Ext will only sort file extentions thereby leaving your .folders to be sorted by name 
+
+# ============================================================================
+# Eza Arrays for ALIASES
+# ============================================================================
+#
+# Bash Arrays for eza flags and ignore patterns to avoid repetition in ALIASES
+# Order of arrays matters, Git>OPTS>IGNORE, as the flags are passed to eza in that order.
+#
+# "${EZA_GIT[@]}" "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}"
+
+# Eza Git Flags
+EZA_GIT=(
+    --git
+    --git-repos-no-status
+)
+# Eza Options
+EZA_OPTS=(
+    --long
+    --all
+    --classify=always
+    --icons=always
+    --color=always
+    --header
+    --group-directories-first
+    --time-style='+%m/%d/%y %I:%M %p'
+    -I
+)
+# Ignore common files that are not useful to see in the output of eza
+EZA_IGNORE=('*.pyc|*.o|*.swp|*.class|*.DS_Store|*.egg-info|__pycache__')
+
+# --sort=Ext will only sort file extentions thereby leaving your .folders to be sorted by name
 if command -v eza >/dev/null 2>&1; then
-    alias l='eza -ll --color=always --group-directories-first'
-    alias ls='eza -lah --header --icons --group-directories-first | less -R'
-    #alias ll='eza -lha --icons --group-directories-first'
-    alias la='eza -la --icons --group-directories-first'
-    alias lt='eza -lT --level=2 --icons'
-    alias ltt='eza -lT --color=always --level=2 --icons |less -R'
-    alias lh='eza -la --sort=modified --reverse'
-    alias ll='eza -lha --sort=Ext --color=always --icons --group-directories-first'
+    alias l='eza  "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}"'
+    alias ls='eza --sort=Ext "${EZA_GIT[@]}" "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}" | less -r'
+    alias la='eza --sort=Ext "${EZA_GIT[@]}" "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}"'
+    alias lt='eza -T --sort=Ext --level=2 --git --git-ignore "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}" | less -r'
+    alias ltt='eza -T --sort=Ext --level=3 --git --git-ignore "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}" |less -r'
+    alias L='eza -la --sort=modified --reverse | less -R'
+    alias ll='eza "${EZA_GIT[@]}" "${EZA_OPTS[@]}" "${EZA_IGNORE[@]}" | less -r'
 elif command -v exa >/dev/null 2>&1; then
     alias l='exa -l --color=always --group-directories-first'
     alias ls='exa -a --icons --group-directories-first'
@@ -47,10 +75,25 @@ alias rm='rm -Iv'
 alias mkdir='mkdir -p'
 
 # ============================================================================
+# DIRECTORY SHORTCUTS
+# ============================================================================
+alias gvim='cd ~/.config/vim'
+alias gbash='cd ~/.config/bash'
+alias gconfig='cd ~/.config'
+alias gdown='cd ~/Downloads'
+alias gdoc='cd ~/Documents'
+alias gvid='cd ~/Videos'
+
+# ============================================================================
 # SYSTEM INFO
 # ============================================================================
-alias df='df -h'
-alias du='du -h'
+
+# Disk usage
+alias biggest='du -h --max-depth=1 | sort -h'
+# dysk - List disks under 15 TB / Sort by free space ascending / -c columns
+alias df="dysk -f 'free < 15 T' -s free-d -c fs,type,used,use,free,size,free_percent,label"
+#alias df='df -h'
+#alias du='du -h'
 alias free='free -h'
 #alias ps='ps auxf'
 #alias top='btop || htop || top'
@@ -60,7 +103,7 @@ alias cpu='ps aux | head -1 && ps aux | sort -rnk 3 | head -5'
 # ============================================================================
 # NETWORK
 # ============================================================================
-# alias myip="hostname -I | awk '{print \$1}' && echo -n 'External: ' && curl -s ifconfig.me && echo"
+alias myip="myip" # Runs the myip function from the functions file to display your internal and external IP
 alias ports='ss -tulanp'
 alias listening='lsof -P -i -n'
 
@@ -88,22 +131,24 @@ alias gclone='git clone'
 
 # Config files
 alias bashrc='${EDITOR} ~/.bashrc'
+alias bashlocal='${EDITOR} ~/.bashrc.local'
+alias vimrc='${EDITOR} ~/.config/vim/vimrc'
 alias config-bash='${EDITOR} ~/.config/bash .'
 alias reload-bash='source ~/.bashrc && echo "Reloaded .bashrc"'
-alias config-vim='${EDITOR} ~/.vim .'
-#alias tmuxconf='${EDITOR} ~/.tmux.conf'
-
-# ============================================================================
-# DIRECTORY SHORTCUTS
-# ============================================================================
-alias gconf='cd ~/.config'
-alias gdown='cd ~/Downloads'
-alias gdoc='cd ~/Documents'
-alias gvid='cd ~/Videos'
 
 # ============================================================================
 # UTILITIES
 # ============================================================================
+
+# Python
+alias py='uv run'
+
+# Python is Python3 and Maybe pip too...
+alias python="python3"
+# alias pip="pip3"
+
+# Paging for shelp()
+#alias shelp='shelp | less -R'
 
 # Terminal shortcuts
 alias x='exit'
@@ -116,11 +161,6 @@ alias week='date +%V'
 
 # File search and grep
 alias grep='grep --color=auto'
-alias egrep='egrep --color=auto'
-alias fgrep='fgrep --color=auto'
-
-# Disk usage
-alias biggest='du -h --max-depth=1 | sort -h'
 
 # Process management
 alias k9='kill -9'
@@ -128,4 +168,6 @@ alias killall='killall -v'
 
 # Misc
 alias ff='fastfetch || neofetch'
-alias hi='(pgrep -x dunst >/dev/null || pgrep -x swaync >/dev/null) && notify-send "Hi there!" "Welcome to ${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-Linux}}! 🍃" -i ""'
+
+# Codeburn - Token Dashboard
+alias codeburn='npx codeburn'

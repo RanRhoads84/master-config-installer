@@ -5,25 +5,6 @@
 [[ $- != *i* ]] && return
 
 # ============================================================================
-# Colors
-# ============================================================================
-RED="\e[1;31m" 
-GREEN="\e[1;32m"
-YELLOW="\e[1;33m"
-BLUE="\e[38;5;24m"
-MAGENTA="\e[1;35m"
-CYAN="\e[1;36m"
-WHITE="\e[1;37m"
-GRAY="\e[1;90m"
-TEAL='\e[38;5;30m'
-TEAL_DARK='\e[38;5;29m'
-ORANGE='\e[38;5;208m' 
-
-BOLD='\e[1m'
-UNDERLINE='\e[4m'
-RESET='\e[0m'
-
-# ============================================================================
 # SHELL OPTIONS
 # ============================================================================
 
@@ -31,14 +12,14 @@ RESET='\e[0m'
 stty -ixon
 
 # Better history management
-shopt -s histappend              # Append to history, don't overwrite
-shopt -s checkwinsize            # Check window size after each command
-shopt -s cdspell                 # Autocorrect typos in path names when using cd
-shopt -s dirspell                # Correct directory name typos
-shopt -s autocd                  # Type directory name to cd
-shopt -s globstar                # Allow ** for recursive matching
-shopt -s nocaseglob              # Case-insensitive globbing
-shopt -s extglob                 # Extended pattern matching
+shopt -s histappend   # Append to history, don't overwrite
+shopt -s checkwinsize # Check window size after each command
+shopt -s cdspell      # Autocorrect typos in path names when using cd
+shopt -s dirspell     # Correct directory name typos
+shopt -s autocd       # Type directory name to cd
+shopt -s globstar     # Allow ** for recursive matching
+shopt -s nocaseglob   # Case-insensitive globbing
+shopt -s extglob      # Extended pattern matching
 
 # ============================================================================
 # HISTORY CONFIGURATION
@@ -50,30 +31,30 @@ export HISTCONTROL=ignoreboth:erasedups
 export HISTIGNORE="ls:ll:cd:pwd:exit:clear:history"
 export HISTTIMEFORMAT="%F %T "
 
-# Write history after each command prompt (fast + sane)
-# Append without duplicating if re-sourced
-case ";$PROMPT_COMMAND;" in
-  *";history -a;"*) : ;;
-  *)
-    PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
-    ;;
-esac
+# Immediately write history
+export PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
 
 # ============================================================================
 # ENVIRONMENT VARIABLES
 # ============================================================================
 
-# Path configuration
-export PATH="$HOME/scripts:$HOME/.local/bin:/usr/local/go/bin:$HOME/.cargo/bin:$PATH"
-
 # Default editors
-export EDITOR=$(command -v nvim || command -v vim || command -v micro || echo nano)
+export EDITOR=$(command -v vim)
 export VISUAL="$EDITOR"
 
 # Better less defaults
 export LESS='-R -F -X -i -P %f (%i/%m) '
 export LESSHISTFILE=/dev/null
 
+# Colored man pages (Fallback if bat is not present)
+#export LESS_TERMCAP_mb=$'\e[1;32m'
+#export LESS_TERMCAP_md=$'\e[1;32m'
+#export LESS_TERMCAP_me=$'\e[0m'
+#export LESS_TERMCAP_se=$'\e[0m'
+#export LESS_TERMCAP_so=$'\e[01;33m'
+#export LESS_TERMCAP_ue=$'\e[0m'
+#export LESS_TERMCAP_us=$'\e[1;4;31m'
+#
 # Locale - set to en_US.UTF-8 if available, otherwise fall back to C.UTF-8
 if locale -a 2>/dev/null | grep -qi "en_US.utf"; then
     export LANG=en_US.UTF-8
@@ -89,24 +70,27 @@ fi
 
 BASH_CONFIG_DIR="$HOME/.config/bash"
 
+# Load all bash configuration files
 if [ -d "$BASH_CONFIG_DIR" ]; then
-    # Load functions FIRST
+    # Load main configuration files
+    for config in "$BASH_CONFIG_DIR"/*.bash; do
+        if [ -f "$config" ]; then
+            if ! source "$config" 2>/dev/null; then
+                echo "⚠ Warning: Error loading $(basename "$config")" >&2
+            fi
+        fi
+    done
+
+    # Load function files
     if [ -d "$BASH_CONFIG_DIR/functions" ]; then
         for func in "$BASH_CONFIG_DIR/functions"/*.bash; do
-            [ -f "$func" ] || continue
-            if ! source "$func" 2>/dev/null; then
-                echo -e "\e[1;31m⚠ Warning: Error loading Functions: $(basename "$func")\e[0m" >&2
+            if [ -f "$func" ]; then
+                if ! source "$func" 2>/dev/null; then
+                    echo "⚠ Warning: Error loading $(basename "$func")" >&2
+                fi
             fi
         done
     fi
-
-    # Load main config files
-    for config in "$BASH_CONFIG_DIR"/*.bash; do
-        [ -f "$config" ] || continue
-        if ! source "$config" 2>/dev/null; then
-            echo -e "\e[1;31m⚠ Warning: Error loading Main: $(basename "$config")\e[0m" >&2
-        fi
-    done
 fi
 
 # ============================================================================
@@ -122,27 +106,48 @@ if ! shopt -oq posix; then
     fi
 fi
 
-[ -f /usr/share/bash-completion/completions/git ] && . /usr/share/bash-completion/completions/git
-
-
-
-# ============================================================================
-# LOCAL OVERRIDES
-# ============================================================================
-[ -f "$HOME/.bashrc.local" ] && . "$HOME/.bashrc.local"
-
+# Git completion
+if [ -f /usr/share/bash-completion/completions/git ]; then
+    . /usr/share/bash-completion/completions/git
+fi
 
 # ============================================================================
 # WELCOME MESSAGE
 # ============================================================================
 
-# Display system info on login (optional - comment out if not wanted)
-#if [ -n "$PS1" ]; then
-#    echo -e "\e[38;5;24m=== Welcome back, $USER! ===\e[0m"
-#    echo -e "Date: $(date '+%A, %B %d, %Y - %H:%M:%S')"
-#    echo -e "Uptime:$(uptime | sed 's/up //')"
-#    echo -e "Load: $(uptime | awk -F'load average:' '{print $2}')"
-#    echo
-#fi
-# End of .bashrc
+# Runs after the loader above, so functions from $BASH_CONFIG_DIR/functions
+# (print_distro_logo, system_overview) are guaranteed to be defined.
+if [ -n "$PS1" ] && [ -z "$SYSTEM_OVERVIEW_SHOWN" ]; then
+    export SYSTEM_OVERVIEW_SHOWN=1
+    declare -F print_distro_logo >/dev/null && print_distro_logo
+    # declare -F system_overview   >/dev/null && system_overview
+fi
 
+cat <<EOF
+------------------------------------------------------------------
+ als [term] — search aliases
+ shelp [term] — browse
+ shelp -h for usage
+
+ codeburn - Claude Token Useage Dashboard
+
+ man modularshell (Change these fucking names!)
+ man modularconfig-suite
+
+ gh <commands> GitHub CLI commands (Remote)
+ gt <commands> Gitea CLI commands (Local)
+
+ genpass              # 12 chars, default set
+ genpass 32           # 32 chars, takes in any int
+ genpass 16 'a-z0-9'  # 16 chars, 'custom set of chars'
+------------------------------------------------------------------
+EOF
+
+# ============================================================================
+# LOCAL OVERRIDES
+# ============================================================================
+
+# Source local bashrc if it exists (for machine-specific settings)
+if [ -f "$HOME/.bashrc.local" ]; then
+    . "$HOME/.bashrc.local"
+fi

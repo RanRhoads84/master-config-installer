@@ -11,10 +11,11 @@
 # Active theme — run `bat --list-themes` to browse.
 # Override in ~/.bashrc.local; uncomment the DARK/LIGHT pair and set
 # BAT_THEME=auto to use terminal-based dark/light auto-detection instead.
-export BAT_THEME="${BAT_THEME:-AyuDark}"
 # export BAT_THEME="auto"
+# export BAT_THEME="${BAT_THEME:-AyuDark}"
 # export BAT_THEME_DARK="${BAT_THEME_DARK:-TwoDark}"
 # export BAT_THEME_LIGHT="${BAT_THEME_LIGHT:-GitHub}"
+export BAT_THEME="${BAT_THEME:AyuDark}"
 
 # ============================================================================
 # STYLE AND PAGER
@@ -36,19 +37,18 @@ export MANWIDTH=$(tput cols)
 # BATMAN — coloured man pages
 # ============================================================================
 
-eval "$(batman --export-env)"   # exports MANPAGER and MANROFFOPT
+eval "$(batman --export-env)" # exports MANPAGER and MANROFFOPT
 
 #if command -v batman >/dev/null 2>&1; then
 #    eval "$(batman --export-env)"   # exports MANPAGER and MANROFFOPT
 #fi
-
 
 # ============================================================================
 # BATPIPE — bat as a preprocessor inside less
 # ============================================================================
 if command -v batpipe >/dev/null 2>&1; then
     eval "$(batpipe)"
-    export BATPIPE="color"          # enable colours when previewing inside less
+    export BATPIPE="color" # enable colours when previewing inside less
 fi
 
 # ============================================================================
@@ -101,10 +101,10 @@ help() {
 
 # batdiff — syntax-highlighted diff against git index or between two files
 # Set BATDIFF_USE_DELTA=true in ~/.bashrc.local to use delta as the renderer
-command -v batdiff  >/dev/null 2>&1 && alias bd='batdiff'
+command -v batdiff >/dev/null 2>&1 && alias bd='batdiff'
 
 # batgrep — ripgrep results displayed through bat with context highlighting
-command -v batgrep  >/dev/null 2>&1 && alias bgrep='batgrep'
+command -v batgrep >/dev/null 2>&1 && alias bgrep='batgrep'
 
 # batwatch — re-render a file with bat each time it changes
 command -v batwatch >/dev/null 2>&1 && alias bwatch='batwatch'
