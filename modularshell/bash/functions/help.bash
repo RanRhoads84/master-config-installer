@@ -177,82 +177,7 @@ als() {
 # ---------------------------------------------------------------------------
 
 # shelp [--aliases|--functions] [-h|--help] [term]: display or search shell help
-# shelp() {
-#     local BOLD CYAN GREEN DIM RESET
-#     _help_colors
-#
-#     local config_dir="${BASH_CONFIG_DIR:-$HOME/.config/bash}"
-#     local show_aliases=1 show_functions=1 term='' opt
-#
-#     # Parse options
-#     while [[ $# -gt 0 ]]; do
-#         opt="$1"
-#         case "$opt" in
-#             --aliases)
-#                 show_aliases=1; show_functions=0; shift ;;
-#             --functions)
-#                 show_aliases=0; show_functions=1; shift ;;
-#             -h|--help)
-#                 printf 'Usage: shelp [--aliases|--functions] [-h|--help] [term]\n'
-#                 printf '\n'
-#                 printf '  --aliases    show aliases only\n'
-#                 printf '  --functions  show functions only\n'
-#                 printf '  -h, --help   show this help and exit\n'
-#                 printf '  term         filter aliases and/or functions by name/value\n'
-#                 return 0
-#                 ;;
-#             --)
-#                 shift; term="${1:-}"; [[ $# -gt 0 ]] && shift; break ;;
-#             -*)
-#                 printf 'shelp: unknown option: %s\n' "$opt" >&2
-#                 printf "Run 'shelp --help' for usage.\n" >&2
-#                 return 2
-#                 ;;
-#             *)
-#                 term="$opt"; shift; break ;;
-#         esac
-#     done
-#
-#     # ------ search mode -------------------------------------------------------
-#     if [[ -n "$term" ]]; then
-#         local alias_hits='' func_hits=''
-#
-#         if (( show_aliases )); then
-#             alias_hits="$(_help_parse_aliases_file "$config_dir" "$term")"
-#         fi
-#         if (( show_functions )); then
-#             func_hits="$(_help_scan_functions "$config_dir" "$term")"
-#         fi
-#
-#         if [[ -z "$alias_hits" && -z "$func_hits" ]]; then
-#             printf "No matches for '%s'\n" "$term" >&2
-#             return 1
-#         fi
-#
-#         if [[ -n "$alias_hits" ]]; then
-#             printf "${BOLD}Aliases matching '%s':${RESET}\n" "$term"
-#             printf '%s\n' "$alias_hits"
-#         fi
-#         if [[ -n "$func_hits" ]]; then
-#             printf "${BOLD}Functions matching '%s':${RESET}\n" "$term"
-#             printf '%s\n' "$func_hits"
-#         fi
-#         return 0
-#     fi
-#
-#     # ------ full display mode -------------------------------------------------
-#     if (( show_aliases )); then
-#         printf '%bAliases%b\n' "$BOLD" "$RESET"
-#         _help_parse_aliases_file "$config_dir" ''
-#     fi
-#
-#     if (( show_functions )); then
-#         printf '%bFunctions%b\n' "$BOLD" "$RESET"
-#         _help_scan_functions "$config_dir" ''
-#     fi
-# }
-
-function shelp {
+shelp() {
     local BOLD CYAN GREEN DIM RESET
     _help_colors
 
@@ -288,43 +213,41 @@ function shelp {
         esac
     done
 
-    {
-        # ------ search mode ---------------------------------------------------
-        if [[ -n "$term" ]]; then
-            local alias_hits='' func_hits=''
+    # ------ search mode -------------------------------------------------------
+    if [[ -n "$term" ]]; then
+        local alias_hits='' func_hits=''
 
-            if (( show_aliases )); then
-                alias_hits="$(_help_parse_aliases_file "$config_dir" "$term")"
-            fi
-            if (( show_functions )); then
-                func_hits="$(_help_scan_functions "$config_dir" "$term")"
-            fi
-
-            if [[ -z "$alias_hits" && -z "$func_hits" ]]; then
-                printf "No matches for '%s'\n" "$term" >&2
-                return 1
-            fi
-
-            if [[ -n "$alias_hits" ]]; then
-                printf "${BOLD}Aliases matching '%s':${RESET}\n" "$term"
-                printf '%s\n' "$alias_hits"
-            fi
-            if [[ -n "$func_hits" ]]; then
-                printf "${BOLD}Functions matching '%s':${RESET}\n" "$term"
-                printf '%s\n' "$func_hits"
-            fi
-            return 0
-        fi
-
-        # ------ full display mode ---------------------------------------------
         if (( show_aliases )); then
-            printf '%bAliases%b\n' "$BOLD" "$RESET"
-            _help_parse_aliases_file "$config_dir" ''
+            alias_hits="$(_help_parse_aliases_file "$config_dir" "$term")"
+        fi
+        if (( show_functions )); then
+            func_hits="$(_help_scan_functions "$config_dir" "$term")"
         fi
 
-        if (( show_functions )); then
-            printf '%bFunctions%b\n' "$BOLD" "$RESET"
-            _help_scan_functions "$config_dir" ''
+        if [[ -z "$alias_hits" && -z "$func_hits" ]]; then
+            printf "No matches for '%s'\n" "$term" >&2
+            return 1
         fi
-    } | ${PAGER:-less -R}
+
+        if [[ -n "$alias_hits" ]]; then
+            printf "${BOLD}Aliases matching '%s':${RESET}\n" "$term"
+            printf '%s\n' "$alias_hits"
+        fi
+        if [[ -n "$func_hits" ]]; then
+            printf "${BOLD}Functions matching '%s':${RESET}\n" "$term"
+            printf '%s\n' "$func_hits"
+        fi
+        return 0
+    fi
+
+    # ------ full display mode -------------------------------------------------
+    if (( show_aliases )); then
+        printf '%bAliases%b\n' "$BOLD" "$RESET"
+        _help_parse_aliases_file "$config_dir" ''
+    fi
+
+    if (( show_functions )); then
+        printf '%bFunctions%b\n' "$BOLD" "$RESET"
+        _help_scan_functions "$config_dir" ''
+    fi
 }
