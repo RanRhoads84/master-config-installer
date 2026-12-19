@@ -101,10 +101,6 @@ Modules with README files include usage notes, dependencies, and configuration t
 
 - Unified package group list consumed by the installer.
 
-### `/setup`
-
-- Utility installers and the `optional_tools.sh` menu. The optional tools menu can fetch and run external helper installers when requested.
-
 ### `/theming`
 
 - Fonts + wallpaper setup plus the `Wallpapers/` asset library.

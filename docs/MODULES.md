@@ -25,9 +25,6 @@ These are standalone directories with their own installers and/or docs:
   - Installer: `theming/install_fonts-wallpapers.sh`
   - Assets: `theming/Wallpapers/`
 
-- `setup/` — optional tooling helpers
-  - Example: `setup/optional_tools.sh`
-
 ## Manual pages
 
 The suite ships a man page:

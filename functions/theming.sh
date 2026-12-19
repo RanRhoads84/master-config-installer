@@ -12,7 +12,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
         [[ "$DRY_RUN" -eq 1 ]] && { log "DRY-RUN: $*"; return 0; }
         bash -c "$*"
     }
-    cd "$_REPO_ROOT"
+    cd "$_REPO_ROOT" || exit 1
 fi
 
 do_theming_assets() {

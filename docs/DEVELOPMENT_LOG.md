@@ -198,3 +198,5 @@ No medium-priority items currently queued.
 ## Cleanup (December 18, 2026)
 - Removed `system/` (Bluetooth, LightDM and printer installers): unused, nothing called them.
 - Merged `TODO.md` into this log; the open items live under **Next Steps** above.
+- Removed `setup/optional_tools.sh`, an older standalone helper menu that `install.sh` never called (it also downloaded installers from an external repo). Recoverable from git history.
+- Added `|| exit 1` to the `cd` in the standalone branches of `functions/{cargo,npm,theming,vim-config}.sh`.
