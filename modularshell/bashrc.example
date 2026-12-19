@@ -12,14 +12,14 @@
 stty -ixon
 
 # Better history management
-shopt -s histappend              # Append to history, don't overwrite
-shopt -s checkwinsize            # Check window size after each command
-shopt -s cdspell                 # Autocorrect typos in path names when using cd
-shopt -s dirspell                # Correct directory name typos
-shopt -s autocd                  # Type directory name to cd
-shopt -s globstar                # Allow ** for recursive matching
-shopt -s nocaseglob              # Case-insensitive globbing
-shopt -s extglob                 # Extended pattern matching
+shopt -s histappend   # Append to history, don't overwrite
+shopt -s checkwinsize # Check window size after each command
+shopt -s cdspell      # Autocorrect typos in path names when using cd
+shopt -s dirspell     # Correct directory name typos
+shopt -s autocd       # Type directory name to cd
+shopt -s globstar     # Allow ** for recursive matching
+shopt -s nocaseglob   # Case-insensitive globbing
+shopt -s extglob      # Extended pattern matching
 
 # ============================================================================
 # HISTORY CONFIGURATION
@@ -38,26 +38,23 @@ export PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
 # ENVIRONMENT VARIABLES
 # ============================================================================
 
-# Path configuration
-export PATH="$HOME/scripts:$HOME/.local/bin:/usr/local/go/bin:$HOME/.cargo/bin:$PATH"
-
 # Default editors
-export EDITOR=$(command -v nvim || command -v vim || command -v micro || echo nano)
+export EDITOR=$(command -v vim)
 export VISUAL="$EDITOR"
 
 # Better less defaults
 export LESS='-R -F -X -i -P %f (%i/%m) '
 export LESSHISTFILE=/dev/null
 
-# Colored man pages
-export LESS_TERMCAP_mb=$'\e[1;32m'
-export LESS_TERMCAP_md=$'\e[1;32m'
-export LESS_TERMCAP_me=$'\e[0m'
-export LESS_TERMCAP_se=$'\e[0m'
-export LESS_TERMCAP_so=$'\e[01;33m'
-export LESS_TERMCAP_ue=$'\e[0m'
-export LESS_TERMCAP_us=$'\e[1;4;31m'
-
+# Colored man pages (Fallback if bat is not present)
+#export LESS_TERMCAP_mb=$'\e[1;32m'
+#export LESS_TERMCAP_md=$'\e[1;32m'
+#export LESS_TERMCAP_me=$'\e[0m'
+#export LESS_TERMCAP_se=$'\e[0m'
+#export LESS_TERMCAP_so=$'\e[01;33m'
+#export LESS_TERMCAP_ue=$'\e[0m'
+#export LESS_TERMCAP_us=$'\e[1;4;31m'
+#
 # Locale - set to en_US.UTF-8 if available, otherwise fall back to C.UTF-8
 if locale -a 2>/dev/null | grep -qi "en_US.utf"; then
     export LANG=en_US.UTF-8
@@ -123,9 +120,22 @@ fi
 if [ -n "$PS1" ] && [ -z "$SYSTEM_OVERVIEW_SHOWN" ]; then
     export SYSTEM_OVERVIEW_SHOWN=1
     declare -F print_distro_logo >/dev/null && print_distro_logo
-    declare -F system_overview   >/dev/null && system_overview
-    echo "  als [term] — search aliases  |  shelp [term] — browse shell help  |  shelp -h for usage"
+    # declare -F system_overview   >/dev/null && system_overview
 fi
+
+cat <<EOF
+------------------------------------------------------------------
+ als [term]    search aliases
+ shelp [term]  browse aliases and functions (shelp -h for usage)
+
+ man modularshell
+ man modularconfig-suite
+
+ pwd-gen              # 12 chars, default set
+ pwd-gen 32           # 32 chars, takes in any int
+ pwd-gen 16 'a-z0-9'  # 16 chars, custom set of chars
+------------------------------------------------------------------
+EOF
 
 # ============================================================================
 # LOCAL OVERRIDES
