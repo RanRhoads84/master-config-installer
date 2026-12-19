@@ -97,8 +97,5 @@ virt-bridge-setup
 virt-firmware
 virt-install
 virt-manager
-virt-p2v
-virt-v2v
-virt-v2v-bash-completion
 virt-viewer
 virt-win-reg
