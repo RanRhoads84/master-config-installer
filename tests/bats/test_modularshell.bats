@@ -140,7 +140,9 @@ wrapper() {
 @test "wrapper installs the same files as running the installer directly" {
   wrapper 1
   a="$(cd "$HOME" && find . -type f | sort)"
-  rm -rf "$HOME" && mkdir -p "$HOME"
+  # A second throwaway home, rather than deleting and reusing the first.
+  export HOME="$BATS_TEST_TMPDIR/home2"
+  mkdir -p "$HOME"
   install_ms
   b="$(cd "$HOME" && find . -type f | sort)"
   [ -n "$a" ] && [ "$a" = "$b" ]
