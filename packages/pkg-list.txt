@@ -62,6 +62,7 @@ rkhunter
 # Shell Tools
 bash-completion
 bat
+bat-extras
 cheat
 fd
 fzf

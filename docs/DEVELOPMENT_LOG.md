@@ -210,4 +210,4 @@ Found by parsing `modularconfig-install.log` (two real runs, June 9 apt and June
 - **AUR helper option**: first row of the main menu on pacman (hidden with `--no-aur`); choose yay or paru (`install_aur_helper` in `libs/aur_helper.bash`; builds `yay-bin`/`paru-bin` in `~/.cache/modularconfig/aur/`). "Install all" installs it first so AUR-only packages resolve.
 - `PKG_LIST` env var overrides the group list (used by the tests).
 - **Tests**: `tests/bats/test_installer_fixes.bats` (15 tests, stubbed package managers). Mutation-checked: the old apt check, the batcat mapping, per-group `-Syu`, the pkgconf mapping and the one-by-one retry each make a test fail.
-
+- **bat**: default `BAT_THEME` is now `1337` (was `AyuDark`). `bat-extras` added to the Shell Tools group, and `modularshell/install.sh` now offers it on pacman even when bat is already installed (before, it was only installed alongside a fresh bat). `modularshell/install.sh` only runs `main` when executed, so tests can source it.

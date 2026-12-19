@@ -136,15 +136,29 @@ install_tools() {
 }
 
 # bat.bash only makes sense with bat installed: deploy it when bat is present,
-# or after offering to install it.
+# or after offering to install it. bat-extras (batgrep, batdiff, batman, ...) is
+# packaged on Arch only, and is offered even when bat is already installed.
 install_bat_support() {
+  local pkgs=()
   if ! command_exists bat; then
     ask_yn "Install bat for syntax-highlighted file viewing?" || return 0
-    set_install_cmd || { msg "   ⚠ Could not detect package manager" "$YELLOW"; return 0; }
-    local pkgs=(bat)
-    # bat-extras is in the Arch extra repo; other distros do not package it.
-    command_exists pacman && pkgs+=(bat-extras)
-    run "${INSTALL[@]}" "${pkgs[@]}" || { msg "   ⚠ bat install failed" "$YELLOW"; return 0; }
+    pkgs+=(bat)
+  fi
+  if command_exists pacman && ! command_exists batgrep; then
+    if ((${#pkgs[@]})) || ask_yn "Install bat-extras (batgrep, batdiff, batman, ...)?"; then
+      pkgs+=(bat-extras)
+    fi
+  fi
+  if ((${#pkgs[@]})); then
+    if ! set_install_cmd; then
+      msg "   ⚠ Could not detect package manager" "$YELLOW"
+    elif ! run "${INSTALL[@]}" "${pkgs[@]}"; then
+      msg "   ⚠ ${pkgs[*]} install failed" "$YELLOW"
+    fi
+  fi
+  # Without bat there is nothing for bat.bash to configure.
+  if ! ((DRY_RUN)) && ! command_exists bat; then
+    return 0
   fi
   if [[ -f bash/bat.bash ]]; then
     run cp bash/bat.bash "$MODULARSHELL_DIR/bat.bash"
@@ -189,4 +203,7 @@ main() {
   fi
 }
 
-main "$@"
+# Run only when executed, so the tests can source this file and call functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

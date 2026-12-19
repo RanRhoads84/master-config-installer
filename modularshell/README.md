@@ -146,7 +146,7 @@ declare -A users=(
 - Bash 4.0+
 - Optional: `fzf`, `ripgrep`, `eza`/`exa`, `bat`, `fd`, `fastfetch`, `dysk` (the `df` alias), `uv` (the `py` alias), `wakeonlan` (for `wake`), `gh` (for `repo-sync`)
 
-The installer offers fzf, ripgrep, eza and bat. Later, `install_tools` installs just fzf and ripgrep with your package manager.
+The installer offers fzf, ripgrep, eza and bat. On Arch it also offers bat-extras (batgrep, batdiff, batman, ...), even when bat is already installed; other distros do not package it. The main installer's "Shell Tools" group lists `bat-extras` too, and a distro without it just reports it as unavailable. Later, `install_tools` installs just fzf and ripgrep with your package manager.
 
 ## 🤝 Contributing
 

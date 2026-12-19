@@ -12,10 +12,10 @@
 # Override in ~/.bashrc.local; uncomment the DARK/LIGHT pair and set
 # BAT_THEME=auto to use terminal-based dark/light auto-detection instead.
 # export BAT_THEME="auto"
-# export BAT_THEME="${BAT_THEME:-AyuDark}"
+# export BAT_THEME="${BAT_THEME:-1337}"
 # export BAT_THEME_DARK="${BAT_THEME_DARK:-TwoDark}"
 # export BAT_THEME_LIGHT="${BAT_THEME_LIGHT:-GitHub}"
-export BAT_THEME="${BAT_THEME:-AyuDark}"
+export BAT_THEME="${BAT_THEME:-1337}"
 
 # ============================================================================
 # STYLE AND PAGER

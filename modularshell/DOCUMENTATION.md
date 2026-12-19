@@ -100,7 +100,7 @@ Both honor `NO_COLOR`.
 ### Others
 
 - `fzf.bash`: `vf` (pick files with a bat preview and open them in `$EDITOR`), `fkill [signal]` (pick processes to kill).
-- `bat.bash`: `help <cmd>` renders `<cmd> --help` through bat. It shadows bash's builtin `help`; use `builtin help` for the original.
+- `bat.bash`: sets `BAT_THEME` to `1337` unless you already set it (override in `~/.bashrc.local`; `bat --list-themes` lists the rest). bat-extras aliases (`bd` batdiff, `bgrep` batgrep, `bwatch` batwatch, `pbat` prettybat) appear only when those binaries exist. `help <cmd>` renders `<cmd> --help` through bat. It shadows bash's builtin `help`; use `builtin help` for the original.
 
 ## Shell Options
 

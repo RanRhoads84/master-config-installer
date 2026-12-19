@@ -268,3 +268,62 @@ clean() { printf '%s\n' "$output" | grep -v 'terminal process group\|no job cont
   ishell 'echo "probe=${ms_probe[k]:-MISSING}"'
   [[ "$output" == *"probe=v"* ]]
 }
+
+# --- bat / bat-extras -------------------------------------------------------
+
+# bat_support <stub definitions>: source the installer (it only defines functions
+# when sourced) and run install_bat_support in dry-run with the given stubs.
+bat_support() {
+  run bash -c "source '$REPO_DIR/modularshell/install.sh'
+    DRY_RUN=1 MODULARSHELL_INSTALL_CMD='sudo pacman -S --needed --noconfirm'
+    $1
+    install_bat_support"
+}
+
+@test "bat-extras is offered on pacman even when bat is already installed" {
+  bat_support 'command_exists() { case $1 in bat|pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[dry-run] sudo pacman -S --needed --noconfirm bat-extras"* ]]
+  [[ "$output" != *"noconfirm bat bat-extras"* ]]
+}
+
+@test "declining bat-extras still deploys bat.bash" {
+  bat_support 'command_exists() { case $1 in bat|pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 1; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"bat-extras"* ]]
+  [[ "$output" == *"bat config deployed"* ]]
+}
+
+@test "bat missing: bat and bat-extras install in one command" {
+  bat_support 'command_exists() { case $1 in pacman) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+  [[ "$output" == *"noconfirm bat bat-extras"* ]]
+}
+
+@test "nothing is installed when bat-extras (batgrep) is already there" {
+  bat_support 'command_exists() { case $1 in bat|pacman|batgrep) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+  [[ "$output" != *"[dry-run] sudo"* ]]
+  [[ "$output" == *"bat config deployed"* ]]
+}
+
+@test "bat-extras is only requested on pacman" {
+  bat_support 'command_exists() { case $1 in bat|apt) return 0 ;; *) return 1 ;; esac; }; ask_yn() { return 0; }'
+  [[ "$output" != *"bat-extras"* ]]
+}
+
+@test "the main installer's package list includes bat-extras next to bat" {
+  awk '/^# Shell Tools/{f=1;next} /^#/{f=0} f' "$REPO_DIR/packages/pkg-list.txt" >"$BATS_TEST_TMPDIR/shell-tools"
+  grep -qx 'bat' "$BATS_TEST_TMPDIR/shell-tools"
+  grep -qx 'bat-extras' "$BATS_TEST_TMPDIR/shell-tools"
+}
+
+@test "bat theme defaults to 1337 and a user setting wins" {
+  run env -u BAT_THEME bash -c "source '$REPO_DIR/modularshell/bash/bat.bash' 2>/dev/null; echo \"\$BAT_THEME\""
+  [ "${lines[-1]}" = "1337" ]
+  run env BAT_THEME=Dracula bash -c "source '$REPO_DIR/modularshell/bash/bat.bash' 2>/dev/null; echo \"\$BAT_THEME\""
+  [ "${lines[-1]}" = "Dracula" ]
+}
+
+@test "1337 is a theme bat actually has" {
+  command -v bat >/dev/null || skip "bat not installed"
+  bat --list-themes | grep -qx '1337'
+}
