@@ -211,7 +211,7 @@ sysinfo() {
 # System Distro Logo ( requires fastfetch )
 print_distro_logo() {
     if command -v fastfetch >/dev/null 2>&1; then
-        fastfetch -l arch
+        fastfetch
         return
     fi
 
