@@ -1,0 +1,8 @@
+gcc
+make
+less
+git
+rust
+cargo
+openssl-devel
+pkgconf-pkg-config

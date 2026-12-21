@@ -1,0 +1,11 @@
+FROM fedora:latest
+COPY dnf-packages.txt /tmp/packages.txt
+RUN dnf update -y \
+    && dnf install -y $(cat /tmp/packages.txt) \
+    && dnf clean all \
+    && rm /tmp/packages.txt \
+    && useradd -m builder \
+    && echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder \
+    && chmod 0440 /etc/sudoers.d/builder
+USER builder
+WORKDIR /home/builder/csi

@@ -1,0 +1,9 @@
+build-essential
+ca-certificates
+less
+sudo
+git
+rustc
+cargo
+libssl-dev
+pkg-config

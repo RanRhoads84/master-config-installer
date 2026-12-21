@@ -1,0 +1,11 @@
+FROM ubuntu:latest
+ARG DEBIAN_FRONTEND=noninteractive
+COPY apt-packages.txt /tmp/apt-packages.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends $(cat /tmp/apt-packages.txt) \
+    && rm -rf var/lib/apt/lists/* /tmp/apt-packages.txt \
+    && useradd -m builder \
+    && echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder \
+    && chmod 0440 /etc/sudoers.d/builder
+USER builder
+WORKDIR /home/builder
