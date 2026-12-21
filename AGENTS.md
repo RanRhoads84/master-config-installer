@@ -18,7 +18,9 @@ Work from the repo root. The primary touchpoints are:
 - `packages/` — package lists (especially `packages/pkg-list.txt`).
 - `libs/` — shared Bash helpers.
 - Module directories (examples): `modularshell/`, `theming/`, `vim-config/`.
+- `tests/bats/` — unit tests (`bats tests/bats/`).
 - `tests/scripts/` — dry-run harnesses; `tests/test_dry_results/` stores logs.
+- `tests/Dockerfile.*` — per-distro containers for real installs; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#container-tests).
 
 ---
 

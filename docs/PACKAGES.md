@@ -47,12 +47,40 @@ On pacman the installer runs one `pacman -Syu` per run, then installs each group
 
 ## Package name mapping
 
-Some package names differ between distros. CSI includes lightweight mapping (currently for a few common tools), for example:
+Some package names differ between distros. The `map_name` table in `install.sh` translates the name in `pkg-list.txt`; `—` means the name is used unchanged. `zypper` has no mappings.
 
-- On `apt`: `fd` → `fd-find`, `go` → `golang-go` (`bat` stays `bat`; `batcat` is only the binary name Debian gives it)
-- On `dnf`: `go` → `golang`
-- On `dnf/pacman/zypper`: `fd-find` → `fd`
-- On `pacman`: `pkg-config` → `pkgconf`, `netcat` → `openbsd-netcat`, `libreoffice` → `libreoffice-fresh`, `atk` → `at-spi2-core`, `gdk-pixbuf` → `gdk-pixbuf2`, `mysql` → `mariadb`, `redis` → `valkey`, `mongodb` → `mongodb-bin`, `wireshark` → `wireshark-qt`, `g++` → `gcc`, `gpg` → `gnupg`, `sqlite3` → `sqlite`
+| Name in list | `apt` | `dnf` | `pacman` |
+|---|---|---|---|
+| `atk` | `libatk1.0-dev` | — | `at-spi2-core` |
+| `cairo` | `libcairo2-dev` | — | — |
+| `fd` | `fd-find` | `fd-find` | — |
+| `g++` | — | — | `gcc` |
+| `gdk-pixbuf` | `libgdk-pixbuf-2.0-dev` | `gdk-pixbuf2` | `gdk-pixbuf2` |
+| `glib2` | `libglib2.0-dev` | — | — |
+| `gnupg` | — | `gnupg2` | — |
+| `gnutls` | `gnutls-bin` | — | — |
+| `go` | `golang-go` | `golang` | — |
+| `gpg` | — | — | `gnupg` |
+| `gtk3` | `libgtk-3-dev` | — | — |
+| `libreoffice` | — | — | `libreoffice-fresh` |
+| `mesa` | `libgl1-mesa-dev` | `mesa-libGL` | — |
+| `mongodb` | — | — | `mongodb-bin` |
+| `mysql` | `default-mysql-server` | — | `mariadb` |
+| `netcat` | `netcat-openbsd` | — | `openbsd-netcat` |
+| `nextcloud-client` | `nextcloud-desktop` | — | — |
+| `ninja` | `ninja-build` | `ninja-build` | — |
+| `npm` | — | `nodejs-npm` | — |
+| `openssh` | `openssh-client` | — | — |
+| `pango` | `libpango1.0-dev` | — | — |
+| `pkg-config` | — | — | `pkgconf` |
+| `redis` | — | `valkey` | `valkey` |
+| `sqlite3` | — | `sqlite` | `sqlite` |
+| `tldr` | `tldr-py` | — | — |
+| `virt-firmware` | — | `python3-virt-firmware` | — |
+| `virt-win-reg` | `libguestfs-tools` | — | — |
+| `wireshark` | — | — | `wireshark-qt` |
+
+On `apt`, the build libraries map to their `-dev` packages. `bat` stays `bat` (`batcat` is only the binary name Debian gives it).
 
 If you add packages that have different names across distros, add a line to the `map_name` table in `install.sh`. A name that doesn't exist on the target distro is skipped and listed as unavailable; it no longer sinks the rest of its group.
 

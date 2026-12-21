@@ -65,6 +65,7 @@ The installer uses a consolidated package list (`packages/pkg-list.txt`) organiz
 - Development Tools
 - Network Tools
 - Office & Productivity
+- Programming Languages
 - Security Tools
 - Shell Tools
 - System Monitoring
@@ -107,7 +108,7 @@ Modules with README files include usage notes, dependencies, and configuration t
 
 ### `/tests`
 
-- Dry-run harnesses and stored results (see `tests/scripts/` and `tests/test_dry_results/`).
+- Bats suites (`tests/bats/`), dry-run harnesses and their results (`tests/scripts/`, `tests/test_dry_results/`), and per-distro container files (`tests/Dockerfile.*`).
 
 ### `/vim-config`
 
@@ -132,7 +133,8 @@ To test the unified installer:
 3. For non-interactive testing, use `--groups <list> --yes`.
 4. To dry-run against all supported package managers, use `tests/scripts/test_dry_all_pm.sh`.
 5. For verbose traces, use `tests/scripts/trace_dry_all_pm.sh` (logs land in `tests/test_dry_results/`).
-6. Verify package installations and any npm/cargo installs in a safe environment.
+6. Run the unit tests with `bats tests/bats/`.
+7. Verify package installations and any npm/cargo installs in a safe environment, such as the [per-distro containers](docs/DEVELOPMENT.md#container-tests).
 
 ---
 

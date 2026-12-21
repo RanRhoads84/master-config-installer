@@ -226,3 +226,9 @@ Found by parsing the log of a non-root Arch container run (yay, `builder` user, 
 ## Menu order (December 19, 2026)
 - Front page rows are now ModularShell (1), Vim Config (2), AUR Helper (3, pacman only), then the package groups. The two modules no longer repeat under Setup & Configuration. "Install all" still runs the modules in `MODULE_FUNCS` order. `menu_module_row` draws module rows.
 - Gotcha: `IFS` is newline, so `" ${arr[*]} "` joins on newlines; the membership check uses `words`.
+
+## Distro container tests (December 20, 2026)
+- **apt and dnf name mappings** added to `map_name`; the full table is in `docs/PACKAGES.md`. `dnf:fd-find` → `fd` was backwards for a list that says `fd`, and is now `fd` → `fd-find`. The unused `pacman` and `zypper` `fd-find` cases went with it.
+- **Dropped from the list**: `neotop` and `virt-bridge-setup`.
+- **Reformat**: `install.sh` and `functions/git-config.sh` run through `shfmt`.
+- **Container files**: `tests/Dockerfile.{arch,debian,fedora,ubuntu}`, their package lists and `*-run.sh` scripts.

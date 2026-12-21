@@ -38,6 +38,24 @@ tests/scripts/trace_dry_all_pm.sh
 - `test_dry_all_pm.sh` runs standard dry-runs.
 - `trace_dry_all_pm.sh` runs with `bash -x` for deeper troubleshooting.
 
+## Unit tests
+
+```bash
+bats tests/bats/
+```
+
+## Container tests
+
+`tests/` has a Dockerfile for each of `arch`, `debian`, `fedora` and `ubuntu` to try a real install. Each image has a `builder` user with passwordless sudo. From the repo root:
+
+```bash
+distro=debian
+docker build -f "tests/Dockerfile.$distro" -t "$distro-shelltest" tests &&
+    docker run --rm -it -v "$PWD:/home/builder/csi" "$distro-shelltest" bash
+```
+
+In the container, run the installer from `/home/builder/csi` (the Ubuntu image starts one level up, so `cd csi` first). The repo is mounted read-write, so the installer log lands in your checkout.
+
 ## Log locations
 
 - Default installer log: `<repo>/modularconfig-install.log`
