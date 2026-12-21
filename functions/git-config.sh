@@ -14,7 +14,10 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     log() { printf "%s %s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1"; }
     run_cmd() {
         log "RUN: $*"
-        [[ "$DRY_RUN" -eq 1 ]] && { log "DRY-RUN: $*"; return 0; }
+        [[ "$DRY_RUN" -eq 1 ]] && {
+            log "DRY-RUN: $*"
+            return 0
+        }
         bash -c "$*"
     }
 fi
@@ -42,9 +45,16 @@ _gcfg_header() {
 }
 
 _gcfg_run() {
-    local shown; shown="$(IFS=' '; printf '%s' "$*")"  # IFS is newline under install.sh
+    local shown
+    shown="$(
+        IFS=' '
+        printf '%s' "$*"
+    )" # IFS is newline under install.sh
     log "RUN: $shown"
-    [ "${DRY_RUN:-0}" -eq 1 ] && { log "DRY-RUN: $shown"; return 0; }
+    [ "${DRY_RUN:-0}" -eq 1 ] && {
+        log "DRY-RUN: $shown"
+        return 0
+    }
     "$@"
 }
 
@@ -97,12 +107,18 @@ do_git_config() {
     local strategy_choice
     read -rp "$(printf "${CYAN}Choose [1-3]${NC} [1]: ")" strategy_choice
     case "${strategy_choice:-1}" in
-        2) _gcfg_run git config --global pull.rebase true
-           printf "${YELLOW}Set: pull.rebase = true${NC}\n" ;;
-        3) _gcfg_run git config --global pull.ff only
-           printf "${YELLOW}Set: pull.ff = only${NC}\n" ;;
-        *) _gcfg_run git config --global pull.rebase false
-           printf "${YELLOW}Set: pull.rebase = false (merge)${NC}\n" ;;
+    2)
+        _gcfg_run git config --global pull.rebase true
+        printf "${YELLOW}Set: pull.rebase = true${NC}\n"
+        ;;
+    3)
+        _gcfg_run git config --global pull.ff only
+        printf "${YELLOW}Set: pull.ff = only${NC}\n"
+        ;;
+    *)
+        _gcfg_run git config --global pull.rebase false
+        printf "${YELLOW}Set: pull.rebase = false (merge)${NC}\n"
+        ;;
     esac
 
     # ── Signing ───────────────────────────────────────────────────────────────
@@ -117,9 +133,12 @@ do_git_config() {
         printf "${YELLOW}SSH signing enabled: %s${NC}\n" "$ssh_key"
     elif _gcfg_ask_yn "Sign commits with a GPG key instead?"; then
         local gpg_keys
-        gpg_keys=$(gpg --list-secret-keys --keyid-format=long 2>/dev/null \
-                   | grep sec | awk '{print $2}' | cut -d/ -f2 || true)
-        [[ -n "$gpg_keys" ]] && { echo "Available GPG keys:"; echo "$gpg_keys"; }
+        gpg_keys=$(gpg --list-secret-keys --keyid-format=long 2>/dev/null |
+            grep sec | awk '{print $2}' | cut -d/ -f2 || true)
+        [[ -n "$gpg_keys" ]] && {
+            echo "Available GPG keys:"
+            echo "$gpg_keys"
+        }
         local gpg_key
         gpg_key=$(_gcfg_ask "GPG key ID")
         _gcfg_run git config --global gpg.format openpgp
@@ -143,10 +162,10 @@ do_git_config() {
         local cred_choice
         read -rp "$(printf "${CYAN}Choose [1-4]${NC} [4]: ")" cred_choice
         case "${cred_choice:-4}" in
-            1) _gcfg_run git config --global credential.helper store ;;
-            2) _gcfg_run git config --global credential.helper 'cache --timeout=900' ;;
-            3) _gcfg_run git config --global credential.helper manager ;;
-            *) printf "${YELLOW}Skipped.${NC}\n" ;;
+        1) _gcfg_run git config --global credential.helper store ;;
+        2) _gcfg_run git config --global credential.helper 'cache --timeout=900' ;;
+        3) _gcfg_run git config --global credential.helper manager ;;
+        *) printf "${YELLOW}Skipped.${NC}\n" ;;
         esac
     fi
 
@@ -171,31 +190,31 @@ do_git_config() {
                 local remote_choice
                 read -rp "$(printf "${CYAN}Choose [1-4]${NC} [4]: ")" remote_choice
                 case "${remote_choice:-4}" in
-                    1)
-                        local rname rurl
-                        rname=$(_gcfg_ask "Remote name" "origin")
-                        rurl=$(_gcfg_ask "Remote URL (SSH or HTTPS)")
-                        if git -C "$repo_path" remote get-url "$rname" &>/dev/null; then
-                            printf "${YELLOW}Remote '%s' already exists. Updating URL.${NC}\n" "$rname"
-                            _gcfg_run git -C "$repo_path" remote set-url "$rname" "$rurl"
-                        else
-                            _gcfg_run git -C "$repo_path" remote add "$rname" "$rurl"
-                        fi
-                        ;;
-                    2)
-                        local rremove
-                        rremove=$(_gcfg_ask "Remote name to remove")
-                        _gcfg_run git -C "$repo_path" remote remove "$rremove"
-                        ;;
-                    3)
-                        local rold rnew
-                        rold=$(_gcfg_ask "Current remote name")
-                        rnew=$(_gcfg_ask "New remote name")
-                        _gcfg_run git -C "$repo_path" remote rename "$rold" "$rnew"
-                        ;;
-                    *)
-                        adding_remotes=0
-                        ;;
+                1)
+                    local rname rurl
+                    rname=$(_gcfg_ask "Remote name" "origin")
+                    rurl=$(_gcfg_ask "Remote URL (SSH or HTTPS)")
+                    if git -C "$repo_path" remote get-url "$rname" &>/dev/null; then
+                        printf "${YELLOW}Remote '%s' already exists. Updating URL.${NC}\n" "$rname"
+                        _gcfg_run git -C "$repo_path" remote set-url "$rname" "$rurl"
+                    else
+                        _gcfg_run git -C "$repo_path" remote add "$rname" "$rurl"
+                    fi
+                    ;;
+                2)
+                    local rremove
+                    rremove=$(_gcfg_ask "Remote name to remove")
+                    _gcfg_run git -C "$repo_path" remote remove "$rremove"
+                    ;;
+                3)
+                    local rold rnew
+                    rold=$(_gcfg_ask "Current remote name")
+                    rnew=$(_gcfg_ask "New remote name")
+                    _gcfg_run git -C "$repo_path" remote rename "$rold" "$rnew"
+                    ;;
+                *)
+                    adding_remotes=0
+                    ;;
                 esac
             done
             echo
@@ -206,12 +225,12 @@ do_git_config() {
 
     # ── Quality-of-life ───────────────────────────────────────────────────────
     _gcfg_header "Quality-of-life defaults"
-    _gcfg_ask_yn "Enable autocorrect for mistyped commands?" \
-        && _gcfg_run git config --global help.autocorrect 10
-    _gcfg_ask_yn "Use color UI always?" \
-        && _gcfg_run git config --global color.ui always
-    _gcfg_ask_yn "Set push.default to 'current'?" \
-        && _gcfg_run git config --global push.default current
+    _gcfg_ask_yn "Enable autocorrect for mistyped commands?" &&
+        _gcfg_run git config --global help.autocorrect 10
+    _gcfg_ask_yn "Use color UI always?" &&
+        _gcfg_run git config --global color.ui always
+    _gcfg_ask_yn "Set push.default to 'current'?" &&
+        _gcfg_run git config --global push.default current
 
     _gcfg_header "Done — current global git config"
     git config --global --list
