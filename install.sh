@@ -376,7 +376,35 @@ map_name() {
     apt:fd) echo "fd-find" ;;
     apt:go) echo "golang-go" ;;
     dnf:go) echo "golang" ;;
-    dnf:fd-find | pacman:fd-find | zypper:fd-find) echo "fd" ;;
+    dnf:fd) echo "fd-find" ;;
+    # Debian/Ubuntu: the build libs are only reachable through their -dev
+    # packages (the runtime names carry a soname/t64 suffix that changes per
+    # release); mysql-server is Ubuntu-only, default-mysql-server exists on both.
+    apt:atk) echo "libatk1.0-dev" ;;
+    apt:cairo) echo "libcairo2-dev" ;;
+    apt:gdk-pixbuf) echo "libgdk-pixbuf-2.0-dev" ;;
+    apt:glib2) echo "libglib2.0-dev" ;;
+    apt:gtk3) echo "libgtk-3-dev" ;;
+    apt:mesa) echo "libgl1-mesa-dev" ;;
+    apt:pango) echo "libpango1.0-dev" ;;
+    apt:mysql) echo "default-mysql-server" ;;
+    apt:ninja) echo "ninja-build" ;;
+    apt:netcat) echo "netcat-openbsd" ;;
+    apt:nextcloud-client) echo "nextcloud-desktop" ;;
+    apt:gnutls) echo "gnutls-bin" ;;
+    apt:tldr) echo "tldr-py" ;;
+    apt:openssh) echo "openssh-client" ;;
+    apt:virt-win-reg) echo "libguestfs-tools" ;;
+    # Fedora: redis was replaced by valkey, "gnupg" is gnupg2, npm ships as
+    # nodejs-npm, virt-firmware's binary package is the python3 one.
+    dnf:gdk-pixbuf) echo "gdk-pixbuf2" ;;
+    dnf:mesa) echo "mesa-libGL" ;;
+    dnf:redis) echo "valkey" ;;
+    dnf:sqlite3) echo "sqlite" ;;
+    dnf:ninja) echo "ninja-build" ;;
+    dnf:npm) echo "nodejs-npm" ;;
+    dnf:gnupg) echo "gnupg2" ;;
+    dnf:virt-firmware) echo "python3-virt-firmware" ;;
     pacman:pkg-config) echo "pkgconf" ;;
     pacman:g++) echo "gcc" ;;
     pacman:gpg) echo "gnupg" ;;

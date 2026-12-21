@@ -73,7 +73,6 @@ tmux
 # System Monitoring
 btop
 htop
-neotop
 nvtop
 
 # System Tools
@@ -93,7 +92,6 @@ wget
 zip
 
 # Virtualization
-virt-bridge-setup
 virt-firmware
 virt-install
 virt-manager
